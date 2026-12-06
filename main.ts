@@ -1,35 +1,26 @@
 import { copyFileSync, mkdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const repository = dirname(fileURLToPath(import.meta.url));
-const original = resolve(repository, 'entry.png');
-const output = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
-mkdirSync(output, { recursive: true });
-const delivered = resolve(output, 'entry.png');
-copyFileSync(original, delivered);
-
-function validatePng(path: string): void {
-  const bytes = readFileSync(path);
-  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  if (!bytes.subarray(0, 8).equals(signature)) {
-    throw new Error(`Not a PNG file: ${path}`);
-  }
-  if (bytes.toString('ascii', 12, 16) !== 'IHDR') {
-    throw new Error(`PNG header is missing: ${path}`);
-  }
-  const width = bytes.readUInt32BE(16);
-  const height = bytes.readUInt32BE(20);
-  if (width !== 1024 || height !== 1024) {
-    throw new Error(`Unexpected image dimensions: ${width}x${height}`);
-  }
+const source = join(dirname(fileURLToPath(import.meta.url)), 'entry.png');
+const bytes = readFileSync(source);
+if (bytes.length < 45 || bytes.length >= 1048576 || bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+  throw new Error('Expected a complete PNG below 1 MiB');
 }
-
-validatePng(original);
-validatePng(delivered);
-const expected = statSync(original).size;
-const actual = statSync(delivered).size;
-if (actual !== expected || actual > 1048576) {
-  throw new Error(`Image copy failed validation: ${actual} bytes, expected ${expected}`);
+if (bytes.readUInt32BE(16) !== 1024 || bytes.readUInt32BE(20) !== 1024) {
+  throw new Error('Expected a 1024 by 1024 image');
 }
-console.log(`Wrote ${delivered} (${actual} bytes)`);
+if (bytes[25] !== 2 || bytes.subarray(-8, -4).toString('ascii') !== 'IEND') {
+  throw new Error('Expected an RGB PNG with its final IEND marker');
+}
+const folder = resolve(process.env.MAKEFUN_OUTPUT_DIR || '/output');
+mkdirSync(folder, { recursive: true });
+const destination = join(folder, 'entry.png');
+if (source !== destination) copyFileSync(source, destination);
+if (statSync(destination).size !== statSync(source).size) {
+  throw new Error('Image copy size differs');
+}
+if (!readFileSync(source).equals(readFileSync(destination))) {
+  throw new Error('Image copy bytes differ');
+}
+console.log(`Wrote ${statSync(destination).size} bytes to ${destination}`);

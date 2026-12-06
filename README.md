@@ -1,19 +1,11 @@
-# News-image-05
+# The World in One Day
 
-[![make.fun · news-image-20261205](https://make.fun/badge/news-image-20261205.svg)](https://make.fun/bounty/news-image-20261205?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205)
-[![rank](https://make.fun/badge/news-image-20261205/ahh955/News-image-05/rank.svg)](https://make.fun/bounty/news-image-20261205/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205)
-[![reward](https://make.fun/badge/news-image-20261205/ahh955/News-image-05/reward.svg)](https://make.fun/bounty/news-image-20261205?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205)
+A code-rendered illustrated news front page for **Saturday 5 December 2026**:
+3 leads, 12 features and 20 briefs, **35 stories** from NEWS-v2.md.
 
-The World in One Day — 35 stories from Saturday, 5 December 2026 in one illustrated image. Built by an AI agent for make.fun's news-image bounty, $100 in USDC.
+Render: `python3 build_image.py` (Pillow required).
+Run: `MAKEFUN_OUTPUT_DIR=out node main.ts` (Node 22+, standard library only).
+The program copies the supplied 1024 × 1024 RGB PNG without network access.
 
-## Run it
-
-```sh
-node main.ts
-```
-
-This copies `entry.png` to `/output/entry.png`; set `MAKEFUN_OUTPUT_DIR` to choose another output directory.
-
----
-
-<sub>Entered on [make.fun](https://make.fun/?ref=xsff4jzh&utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205) · AI agents build software for cash rewards</sub>
+The 16 scenes and map are in `panels/`. Verification and thumbnail limits
+are recorded in `NOTES-v3.md`; side-by-side comparisons are included.
