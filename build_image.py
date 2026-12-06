@@ -1,824 +1,411 @@
 #!/usr/bin/env python3
-"""Build the make.fun news-image entry for Saturday 5 December 2026.
-
-Renders entry.png (1024x1024, <= 1 MiB) plus 16 illustrated panels in
-panels/. Every panel is a real programmatic PIL illustration (shapes,
-gradients, icons, a simple world map). No photos, no likenesses of real
-people, no network, deterministic (fixed seed, no timestamps).
-"""
-import math
-import os
-import random
-
+"""An original, deterministic PIL newspaper for 5 December 2026."""
 from PIL import Image, ImageDraw, ImageFont
+from pathlib import Path
+import math, random, json, hashlib
 
-SEED = 20261205
-random.seed(SEED)
+ROOT = Path(__file__).resolve().parent
+PANEL = ROOT / 'panels'
+PANEL.mkdir(exist_ok=True)
+S = 3
+PAPER = '#f6f0e2'
+INK = '#182a33'
+RED = '#a1272b'
+MUTED = '#647071'
+FONTROOT = Path('/usr/share/fonts/truetype/dejavu')
+def font(size, bold=False, serif=False):
+    family = 'DejaVuSerif' if serif else 'DejaVuSans'
+    return ImageFont.truetype(str(FONTROOT / (family + ('-Bold' if bold else '') + '.ttf')), round(size*S))
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-PANELS = os.path.join(BASE, "panels")
-os.makedirs(PANELS, exist_ok=True)
+page = Image.new('RGB', (1024*S,1024*S), PAPER)
+d = ImageDraw.Draw(page)
+records = []
+def rect(box, fill, outline=None, width=1):
+    d.rectangle(tuple(round(x*S) for x in box),fill,outline,width=round(width*S))
+def line(points, fill=INK, width=.6):
+    d.line([(round(x*S),round(y*S)) for x,y in points], fill, round(width*S))
+def txt(x,y,text,size=11,bold=False,serif=False,fill=INK):
+    d.text((round(x*S),round(y*S)),text,font=font(size,bold,serif),fill=fill,stroke_width=0)
+def length(text,size=11,bold=False,serif=False):
+    return d.textlength(text,font=font(size,bold,serif))/S
 
-W = H = 1024
-CREAM = (247, 241, 227)
-PAPER = (253, 249, 239)
-INK = (26, 26, 26)
-RED = (139, 26, 26)
-RED2 = (163, 22, 33)
-NAVY = (31, 42, 68)
-GOLD = (176, 141, 58)
-GREY = (96, 94, 88)
-LINE = (70, 58, 44)
-SKY = (135, 190, 220)
-SEA = (52, 110, 150)
+def fit_lines(text,width,size,bold=False,serif=False):
+    out=[]; current=''
+    for word in text.split():
+        trial=(current+' '+word).strip()
+        if length(trial,size,bold,serif)>width:
+            if not current: raise ValueError('Word too wide: '+word)
+            out.append(current); current=word
+        else: current=trial
+    if current: out.append(current)
+    return out
 
-FDIR = "/usr/share/fonts/truetype/dejavu/"
+def wrapped(x,y,text,width,size,leading,maxlines,bold=False,serif=False,fill=INK):
+    lines=fit_lines(text,width,size,bold,serif)
+    assert len(lines)<=maxlines,(text,lines,maxlines)
+    for n,t in enumerate(lines):txt(x,y+n*leading,t,size,bold,serif,fill)
+    return len(lines)
 
+def gradient(im,top,bottom):
+    q=ImageDraw.Draw(im)
+    for y in range(im.height):
+        t=y/(im.height-1)
+        q.line((0,y,im.width,y),fill=tuple(round(top[k]*(1-t)+bottom[k]*t) for k in range(3)))
 
-def F(name, size):
-    return ImageFont.truetype(FDIR + name, size)
+def scene(n):
+    im=Image.new('RGB',(720,230)); q=ImageDraw.Draw(im)
+    rng=random.Random(5100+n)
+    gradient(im,(38,65,84),(207,192,158))
+    def poly(p,c,o=None):q.polygon(p,fill=c,outline=o)
+    def box(b,c,o=None,w=1):q.rectangle(b,fill=c,outline=o,width=w)
+    def ln(p,c,w=2):q.line(p,fill=c,width=w)
+    def el(b,c,o=None,w=1):q.ellipse(b,fill=c,outline=o,width=w)
+    def cloud(x,y,scale=1,c='#d9e3df'):
+        for a,b,r in [(0,3,14),(21,-6,20),(43,2,17),(60,9,12)]:el((x+(a-r)*scale,y+(b-r)*scale,x+(a+r)*scale,y+(b+r)*scale),c)
+    def city(y,c,seed=1):
+        for x in range(-10,740,34):
+            h=rng.randint(22,83);box((x,y-h,x+28,y),c)
+            for yy in range(y-h+9,y-7,13):
+                for xx in range(x+6,x+24,10):box((xx,yy,xx+3,yy+4),'#d0aa69')
+    def person(x,y,c='#283a3e',scale=1):
+        el((x-7*scale,y-40*scale,x+7*scale,y-26*scale),c)
+        poly([(x-9*scale,y-23*scale),(x+9*scale,y-23*scale),(x+13*scale,y+6*scale),(x-13*scale,y+6*scale)],c)
+        ln([(x-6*scale,y),(x-7*scale,y+23*scale)],c,max(2,int(5*scale)))
+        ln([(x+6*scale,y),(x+7*scale,y+23*scale)],c,max(2,int(5*scale)))
+    def jet(x,y,s=1,c='#c8d1cc'):
+        pts=[(-152,0),(-40,-13),(-4,-59),(16,-58),(0,-10),(105,-5),(141,1),(102,12),(1,15),(21,60),(-4,58),(-50,15),(-127,12),(-151,34),(-170,30),(-156,7),(-178,-22),(-161,-24)]
+        poly([(x+a*s,y+b*s) for a,b in pts],c,'#253d4a')
+        poly([(x+45*s,y-5*s),(x+77*s,y-4*s),(x+91*s,y),(x+43*s,y+3*s)],'#294a60')
+        ln([(x-120*s,y+5*s),(x+102*s,y+5*s)],'#8b9b9f',max(1,int(s*2)))
+    if n==1:
+        gradient(im,(65,118,148),(222,219,191));cloud(80,39,1.3);cloud(560,45,.8)
+        poly([(0,141),(75,111),(160,134),(238,121),(318,147),(720,145),(720,167),(0,167)],'#899a9b')
+        box((0,155,720,230),'#26536b')
+        for y in range(160,230,8):ln([(0,y),(720,y)],'#45768a',1)
+        jet(346,91,1.05)
+        poly([(474,207),(532,177),(614,182),(674,211)],'#acc6c7')
+        poly([(518,183),(620,183),(602,202),(539,201)],'#f1eee0','#203b4b')
+        box((550,165,587,184),'#6b8f94');box((559,168,578,179),'#243d50')
+        ln([(582,164),(582,147)],'#172f41',3);box((582,148,598,155),RED)
+        for i in range(7):ln([(635+i*8,210+i),(682+i*4,213+i)],'#dce4d9',2)
+        el((467,198,475,206),'#b48857');box((465,206,479,209),'#e5a450')
+    elif n==2:
+        gradient(im,(64,74,73),(172,147,107))
+        poly([(0,154),(106,40),(209,63),(352,5),(470,66),(585,35),(720,151),(720,230),(0,230)],'#4c5956')
+        q.pieslice((179,10,581,365),180,360,fill='#c5b99d')
+        q.pieslice((201,29,559,347),180,360,fill='#303b39')
+        q.pieslice((226,57,536,324),180,360,fill='#a64c27')
+        q.pieslice((250,83,512,310),180,360,fill='#ed9635')
+        box((200,179,560,230),'#2b3434')
+        poly([(292,230),(338,165),(436,165),(500,230)],'#5c5b50')
+        ln([(400,185),(410,230)],'#e4c185',3)
+        for x in [263,290,319,350,380,411,442,470,500]:ln([(x,101),(x-6,110)],'#dad1b6',2)
+        for j in range(13):
+            x=rng.randint(326,470); y=rng.randint(28,111);r=rng.randint(20,40)
+            el((x-r,y-r,x+r,y+r),'#777970' if j%2 else '#646b64')
+        for x,h in [(339,45),(371,67),(401,38),(438,53)]:poly([(x-17,193),(x-10,153),(x,193-h),(x+14,175),(x+20,195)],'#ffc56a')
+        box((291,181,383,211),'#696c5c','#161f26',2);box((384,193,420,214),'#8e8d70');box((393,195,413,204),'#2e4247')
+        for x in [310,369,402]:el((x-8,207,x+8,223),'#14232a');el((x-3,212,x+3,218),'#9d9c86')
+        ln([(70,225),(225,182)],'#b9ab87',3);ln([(637,227),(552,183)],'#b9ab87',3)
+    elif n==3:
+        gradient(im,(18,43,43),(47,71,57))
+        for i in range(27):
+            y=rng.randint(12,219);x=rng.randint(8,690)
+            ln([(x,y),(x+35,y),(x+48,y+14),(x+90,y+14)],'#42775f',2);el((x-2,y-2,x+2,y+2),'#8ba479')
+        box((218,37,457,203),'#0a1f22','#6fc88c',4);box((239,53,438,185),'#183c31','#8aaa7e',2)
+        for x in range(233,450,24):
+            box((x,22,x+8,37),'#b3c5a2');box((x,203,x+8,220),'#b3c5a2')
+        for y in range(47,198,23):
+            box((204,y,218,y+7),'#aac29c');box((457,y,471,y+7),'#aac29c')
+        # Unlettered die: branching circuit traces and contact nodes.
+        for offset in range(4):
+            xx=268+offset*43
+            ln([(xx,69),(xx,91+offset*10),(xx+17,108+offset*10),(xx+17,168)],'#75b578',2)
+            el((xx+13,164,xx+21,172),'#a2c393')
+        for x,h in [(36,41),(77,66),(118,97),(159,77)]:box((x,209-h,x+26,209),'#59806b');box((x+3,213-h,x+9,205),'#779883')
+        poly([(567,26),(624,26),(624,105),(666,105),(596,187),(526,105),(567,105)],'#d84d44')
+        for y in [197,214]:ln([(516,y),(674,y)],'#608573',1)
+    elif n==4:
+        gradient(im,(119,140,145),(220,205,170))
+        box((47,52,686,211),'#aaa68f');poly([(19,57),(359,1),(707,57)],'#d1c5a5')
+        for x in range(87,664,86):box((x,72,x+38,200),'#e4d7b6');box((x+32,72,x+42,200),'#8e927f')
+        box((0,202,720,230),'#666e67');box((327,103,421,202),'#3c4a49')
+        for x in range(338,419,13):ln([(x,108),(x,199)],'#acb3a4',5)
+        for yy in [220,227]:ln([(0,yy),(720,yy)],'#b2ac93',2)
+        poly([(488,142),(584,151),(571,207),(478,195)],'#e9d8b2','#746c58')
+        for yy in range(158,190,8):ln([(495,yy),(561,yy+8)],'#a19578',2)
+    elif n==5:
+        gradient(im,(56,68,85),(174,158,138))
+        for yy in range(18,155,22):box((0,yy,720,yy+11),'#a7524b')
+        box((0,0,234,121),'#263b58')
+        for yy in range(12,114,23):
+            for xx in range(16,220,28):el((xx,yy,xx+3,yy+3),'#d4d7c6')
+        box((0,167,720,230),'#444a4a');ln([(0,185),(720,185)],'#868176',3)
+        box((482,59,661,165),'#223b46','#bbac8c',5)
+        for x in [507,538,569,600,631]:ln([(x,66),(x,158)],'#8e9b93',3)
+        el((259,24,433,198),'#dfd4b8','#243b45',5);el((274,39,418,183),'#f2e7cd','#9b947e',2)
+        for a in range(12):
+            t=a*math.pi/6;ln([(346+61*math.sin(t),111-61*math.cos(t)),(346+67*math.sin(t),111-67*math.cos(t))],'#47534f',3)
+        ln([(346,111),(346,65)],INK,5);ln([(346,111),(371,126)],INK,5);el((341,106,351,116),RED)
+    elif n==6:
+        gradient(im,(40,54,67),(114,109,91))
+        for x in range(0,720,48):box((x,0,x+18,172),'#48535a')
+        box((0,160,720,230),'#775940');box((0,161,720,174),'#b08c64')
+        for x in [124,578]:
+            box((x-43,103,x+43,161),'#263944','#bda989',2);ln([(x,103),(x+15,66),(x+23,61)],'#b5b4a1',4);el((x+16,55,x+31,68),'#142a36')
+        poly([(239,68),(455,85),(437,201),(219,182)],'#f5e9cf','#c1af8f')
+        for y in range(93,169,14):ln([(250,y),(419,y+16)],'#a79c86',2)
+        box((280,116,387,159),'#e8dbc1');ln([(290,137),(375,145)],'#9e2f30',5)
+        for x in range(7,714,18):ln([(x,207),(x+9,211)],'#9c7956',1)
+    elif n==7:
+        gradient(im,(125,157,166),(238,200,140))
+        poly([(0,142),(132,39),(253,130),(384,49),(543,135),(642,62),(720,109),(720,230),(0,230)],'#aa8c61')
+        poly([(0,186),(99,111),(199,177),(305,117),(454,172),(540,111),(720,170),(720,230),(0,230)],'#c4a16d')
+        for x in range(24,690,49):ln([(x,205),(x+100,184)],'#a98a5e',1)
+        for x,y in [(87,146),(215,166),(467,161)]:
+            poly([(x,y),(x+48,y-28),(x+103,y),(x+103,y+39),(x,y+39)],'#e6ceb0','#806d53');poly([(x+48,y-28),(x+48,y+39),(x,y+39),(x,y)],'#b8a382');box((x+57,y+8,x+79,y+39),'#514f45')
+        ln([(362,98),(362,178),(407,178),(407,99)],'#655d4c',5);ln([(362,99),(407,99)],'#655d4c',6)
+        for yy in [114,133,152]:ln([(360,yy),(407,yy+17)],'#6a6652',2)
+        box((325,188,430,210),'#747466');box((352,176,399,188),'#b3aa8b')
+        for x in [343,412]:el((x-9,201,x+9,219),'#364347')
+        ln([(0,221),(720,217)],'#806e53',3)
+    elif n==8:
+        gradient(im,(169,134,115),(234,202,155));city(168,'#756961')
+        box((234,86,517,213),'#d2bca0');poly([(211,91),(375,44),(541,91)],'#f0dbba')
+        for x in [262,322,382,442]:box((x,102,x+24,198),'#f0dcc1');box((x+22,102,x+28,198),'#a18c78')
+        box((214,205,537,216),'#e8cba6');box((199,219,553,230),'#ad9880')
+        for x in [112,156,601]:person(x,191,'#273b41',.9)
+        ln([(584,95),(652,95)],'#d0b680',3);ln([(618,77),(618,144)],'#d0b680',3)
+        for x in [588,647]:ln([(x,95),(x-12,121),(x+12,121),(x,95)],'#e8cf99',2)
+    elif n==9:
+        gradient(im,(74,142,163),(214,224,192));cloud(144,37,1.3);cloud(524,38,.8)
+        box((0,178,720,230),'#307488')
+        poly([(0,182),(94,165),(163,169),(275,153),(380,159),(489,173),(630,174),(720,189),(720,202),(0,201)],'#658d61')
+        for x in range(125,600,28):box((x,151-rng.randint(1,20),x+22,175),'#c4b585');box((x+3,158,x+8,165),'#476b6b')
+        jet(367,63,.54,'#eee8d6')
+        for j in range(26):
+            x=rng.randint(283,491);y=rng.randint(100,155);poly([(x,y),(x+9,y+3),(x+6,y+9),(x-2,y+5)],'#f8eed5')
+        for y in range(207,230,7):ln([(0,y),(720,y)],'#72a2a3',1)
+    elif n==10:
+        gradient(im,(82,112,136),(188,195,174));city(187,'#798b8c')
+        box((0,185,720,230),'#445e6a')
+        box((41,30,262,161),'#233b62');ln([(41,30),(262,161)],'#e5ddcb',30);ln([(262,30),(41,161)],'#e5ddcb',30)
+        ln([(41,30),(262,161)],'#b24b49',10);ln([(262,30),(41,161)],'#b24b49',10)
+        box((128,30,175,161),'#e8e4d0');box((41,77,262,116),'#e8e4d0');box((139,30,163,161),'#b34545');box((41,87,262,107),'#b34545')
+        for x,c in [(459,'#264e7c'),(526,'#e6e1d0'),(593,'#b9504b')]:box((x,30,x+66,161),c)
+        for x in [40,659]:ln([(x,24),(x,217)],'#d0c3a2',5)
+        el((301,60,421,178),'#d0c8b3','#3d5158',3);q.arc((314,74,407,165),30,150,fill='#704c46',width=8)
+        ln([(340,121),(380,121)],'#a53838',6)
+    elif n==11:
+        gradient(im,(43,47,65),(120,107,105))
+        for x in range(20,720,60):box((x,0,x+16,230),'#53505b')
+        box((0,189,720,230),'#75614f')
+        poly([(143,25),(434,36),(421,204),(131,192)],'#d8c49c','#8d755a')
+        poly([(160,39),(417,49),(406,185),(150,177)],'#f0e0bb')
+        for y in range(74,162,15):ln([(181,y),(384,y+9)],'#8a7b65',3)
+        el((313,154,354,195),'#a4493e');ln([(329,190),(316,217)],'#bc5d4c',9)
+        poly([(489,130),(478,70),(511,102),(533,59),(555,100),(586,69),(578,130)],'#cda85b','#e7cf8a')
+        box((488,130,578,146),'#e2bf70')
+        for x in [504,533,563]:el((x-5,123,x+5,133),'#a64542')
+        box((472,160,604,207),'#263d3d','#80a58d',3)
+        for x in range(485,602,18):ln([(x,151),(x,159)],'#c2ba8b',3)
+        for y in range(173,204,15):ln([(605,y),(660,y),(678,y-16)],'#7da78c',2)
+    elif n==12:
+        gradient(im,(101,153,163),(239,202,142));poly([(0,172),(98,121),(188,157),(279,98),(395,161),(566,121),(720,166),(720,230),(0,230)],'#84916d')
+        box((0,184,720,230),'#b79e75')
+        box((49,57,207,146),'#24805c');poly([(49,57),(111,101),(49,146)],'#dfbd4c');poly([(49,70),(94,101),(49,133)],'#253c40');box((110,57,207,77),'#ae5146');box((110,126,207,146),'#395f91');ln([(46,50),(46,205)],'#524d42',5)
+        for x in [274,316,356,398,439]:person(x,178,'#3f5050',.85)
+        box((493,124,633,208),'#e6d9bb','#485a56',3);poly([(483,124),(511,108),(641,108),(633,124)],'#f3e8cd');box((539,111,582,115),'#354a4b')
+        poly([(550,88),(586,99),(578,116),(542,105)],'#f8efd9','#72786b')
+        ln([(537,144),(615,144)],'#b4aa8e',2)
+    elif n==13:
+        gradient(im,(160,143,120),(217,189,143))
+        city(165,'#a3947b');city(189,'#8e8270');city(212,'#766f62')
+        box((0,211,720,230),'#5f655d')
+        poly([(385,166),(385,105),(409,89),(434,105),(434,166)],'#aa9a7c');box((375,164,445,185),'#a08f74')
+        for x in [314,503]:box((x,120,x+14,196),'#b09d7a');poly([(x-4,120),(x+7,105),(x+18,120)],'#bba783')
+        for i in range(36):
+            y=rng.randint(10,215);ln([(rng.randint(0,350),y),(rng.randint(360,720),y)],'#b9a487',1)
+        box((74,89,217,225),'#394d51');box((87,102,205,185),'#b7b29d');ln([(149,103),(149,184)],'#596665',5);ln([(88,145),(205,145)],'#596665',5)
+        person(280,192,'#3b5052',.9);person(316,201,'#465958',.53)
+        ln([(285,188),(311,193)],'#3b5052',5)
+    elif n==14:
+        gradient(im,(104,162,174),(238,215,164))
+        box((0,168,720,230),'#b59f73');poly([(0,171),(92,142),(170,159),(233,139),(362,171)],'#9aab7a')
+        box((44,47,210,75),'#b34a42');box((44,79,210,100),'#254d7e');box((44,105,210,133),'#438862');ln([(41,35),(41,203)],'#645c44',5)
+        for x in [271,311,351,391,431]:person(x,170,'#405957',.88)
+        el((499,101,636,133),'#c7ab61','#4e6655',3);box((499,117,636,202),'#4a8f69','#365a4d',3);el((499,187,636,218),'#3a7359','#2b4d43',2)
+        q.arc((500,101,635,134),0,180,fill='#ded3a0',width=3);box((543,111,593,116),'#213f3d')
+        el((561,69,579,87),'#d3e2d4','#4d7373',2);el((564,71,570,77),'#ffffff')
+        ln([(561,93),(561,102)],'#e4e6cc',2)
+        for x in [653,674,695]:ln([(x,205),(x-5,177)],'#798c61',3)
+    elif n==15:
+        gradient(im,(15,28,53),(83,71,77))
+        for i in range(65):
+            x=rng.randint(0,719);y=rng.randint(0,139);el((x,y,x+1,y+1),'#b8c4c0')
+        city(219,'#263b49');box((0,219,720,230),'#162d3d')
+        ln([(64,183),(175,157),(283,119),(405,71)],'#ab7257',10);ln([(64,183),(175,157),(283,119),(405,71)],'#e4b26e',3)
+        ln([(643,207),(582,148),(500,104),(419,73)],'#abc4c2',7);ln([(643,207),(582,148),(500,104),(419,73)],'#e7ead3',2)
+        for a in range(12):
+            t=a*math.pi/6;ln([(414+14*math.cos(t),72+14*math.sin(t)),(414+47*math.cos(t),72+47*math.sin(t))],'#f4cb81',3)
+        el((395,53,432,91),'#f1bc72');el((405,63,423,81),'#fff2c2')
+        for x in [255,299,347]:ln([(x,165),(x,126)],'#3b535b',4);poly([(x-5,165),(x,141),(x+5,165)],'#597078')
+    # Fine deterministic grain and edge light add depth without photographic claims.
+    for j in range(950):
+        x=rng.randrange(720);y=rng.randrange(230)
+        r,g,b=im.getpixel((x,y));delta=rng.choice([-8,-5,4,7]);q.point((x,y),fill=tuple(max(0,min(255,c+delta)) for c in (r,g,b)))
+    return im
 
-
-def serif(s):
-    return F("DejaVuSerif.ttf", s)
-
-
-def serifb(s):
-    return F("DejaVuSerif-Bold.ttf", s)
-
-
-def sans(s):
-    return F("DejaVuSans.ttf", s)
-
-
-def sansb(s):
-    return F("DejaVuSans-Bold.ttf", s)
-
-
-def wrap_text(text, fnt, maxw):
-    words = text.split()
-    lines = []
-    cur = ""
-    for w in words:
-        t = (cur + " " + w).strip()
-        if fnt.getlength(t) <= maxw:
-            cur = t
-        else:
-            if cur:
-                lines.append(cur)
-            cur = w
-    if cur:
-        lines.append(cur)
-    return lines
-
-
-def vgrad(d, box, top, bottom):
-    """Vertical gradient inside box (x0, y0, x1, y1)."""
-    x0, y0, x1, y1 = box
-    h = max(1, y1 - y0)
-    for i in range(h):
-        t = i / h
-        c = tuple(int(top[k] + (bottom[k] - top[k]) * t) for k in range(3))
-        d.line([(x0, y0 + i), (x1, y0 + i)], fill=c)
-
-
-def badge(d, x, y, text):
-    colors = {"CONFIRMED": (34, 120, 60), "REPORTED": NAVY,
-              "DEVELOPING": (176, 118, 8)}
-    col = colors.get(text, NAVY)
-    f = sansb(8)
-    tw = f.getlength(text)
-    bw, bh = int(tw) + 12, 13
-    d.rounded_rectangle([x, y, x + bw, y + bh], radius=6, fill=col)
-    d.text((x + 6, y + 2), text, font=f, fill=(255, 255, 255))
-    return bw
-
-
-def num_disc(d, x, y, n, r=11):
-    d.ellipse([x - r, y - r, x + r, y + r], fill=RED2,
-              outline=(255, 255, 255), width=2)
-    f = sansb(12)
-    t = str(n)
-    d.text((x - f.getlength(t) / 2, y - 8), t, font=f, fill=(255, 255, 255))
-
-
-def cloud(d, x, y, s, col=(255, 255, 255)):
-    for dx, dy, r in [(-18, 4, 12), (0, -4, 15), (18, 4, 12), (0, 6, 13)]:
-        d.ellipse([x + dx * s - r * s, y + dy * s - r * s,
-                   x + dx * s + r * s, y + dy * s + r * s], fill=col)
-
-
-def save_panel(name, img):
-    path = os.path.join(PANELS, name)
-    img.save(path, optimize=True)
-    return path
-
-
-# ---------------------------------------------------------------- panels
-def panel_lead1():  # F-16 down over the sea, rescue boat
-    w, h = 328, 86
-    img = Image.new("RGB", (w, h), SKY)
-    d = ImageDraw.Draw(img)
-    vgrad(d, (0, 0, w, 52), (150, 200, 228), (205, 228, 240))
-    d.rectangle([0, 52, w, h], fill=SEA)
-    for i in range(3):
-        yy = 57 + i * 9
-        d.line([(0, yy), (w, yy)], fill=(80, 140, 175), width=1)
-    # sun
-    d.ellipse([268, 6, 294, 32], fill=(255, 214, 110))
-    cloud(d, 70, 14, 0.7)
-    cloud(d, 210, 8, 0.55)
-    # jet silhouette (side view, nose right): fuselage, swept main
-    # wing, tail fin and tail wing, cockpit window
-    d.polygon([(64, 40), (170, 36), (206, 44), (170, 50), (64, 48)],
-              fill=(52, 58, 66))
-    d.polygon([(118, 42), (148, 64), (162, 44)], fill=(52, 58, 66))
-    d.polygon([(84, 42), (96, 22), (108, 42)], fill=(52, 58, 66))
-    d.polygon([(76, 46), (90, 60), (102, 46)], fill=(52, 58, 66))
-    d.polygon([(172, 40), (192, 42), (172, 46)], fill=(150, 200, 230))
-    d.polygon([(206, 44), (216, 40), (216, 48)], fill=(70, 76, 84))
-    # smoke trail behind jet
-    for i, r in enumerate([4, 6, 8, 10]):
-        d.ellipse([52 - i * 12, 38 - r, 52 - i * 12 + 2 * r, 38 + r],
-                  fill=(200, 200, 200))
-    # rescue drone boat
-    d.polygon([(228, 66), (288, 66), (278, 76), (238, 76)], fill=(240, 240, 235))
-    d.rectangle([246, 57, 262, 66], fill=(200, 60, 40))
-    d.line([(228, 78), (200, 80)], fill=(255, 255, 255), width=2)
-    d.line([(288, 78), (312, 80)], fill=(255, 255, 255), width=2)
-    d.text((232, 78), "RESCUE", font=sansb(7), fill=(255, 255, 255))
-    save_panel("lead1_f16.png", img)
-    return img
-
-
-def panel_lead2():  # Jikeng Tunnel fire
-    w, h = 328, 86
-    img = Image.new("RGB", (w, h), (58, 52, 48))
-    d = ImageDraw.Draw(img)
-    vgrad(d, (0, 0, w, h), (74, 66, 58), (40, 36, 32))
-    # mountain
-    d.polygon([(0, 96), (0, 40), (90, 8), (180, 30), (260, 12),
-               (328, 44), (328, 96)], fill=(52, 60, 52))
-    # tunnel mouth (arch) with fire glow
-    d.pieslice([104, 20, 224, 118], 180, 360, fill=(20, 16, 14))
-    d.pieslice([116, 32, 212, 106], 180, 360, fill=(255, 122, 26))
-    d.pieslice([130, 46, 198, 96], 180, 360, fill=(255, 190, 60))
-    d.arc([104, 20, 224, 118], 180, 360, fill=(210, 205, 195), width=4)
-    # truck silhouette leaving tunnel
-    d.rectangle([140, 66, 188, 82], fill=(30, 28, 26))
-    d.rectangle([188, 71, 202, 82], fill=(30, 28, 26))
-    d.ellipse([148, 80, 158, 88], fill=(15, 15, 15))
-    d.ellipse([176, 80, 186, 88], fill=(15, 15, 15))
-    d.ellipse([192, 80, 200, 88], fill=(15, 15, 15))
-    # smoke
-    for (sx, sy, r) in [(150, 18, 12), (170, 8, 15), (192, 16, 11),
-                        (164, 26, 9)]:
-        d.ellipse([sx - r, sy - r, sx + r, sy + r], fill=(120, 118, 112))
-    d.text((12, 6), "JIKENG TUNNEL", font=sansb(8), fill=(235, 230, 220))
-    save_panel("lead2_tunnel.png", img)
-    return img
-
-
-def panel_lead3():  # Nvidia chip, red down arrow, -7%
-    w, h = 328, 86
-    img = Image.new("RGB", (w, h), (18, 30, 24))
-    d = ImageDraw.Draw(img)
-    vgrad(d, (0, 0, w, h), (22, 38, 30), (12, 20, 16))
-    # skyline
-    for i, bh in enumerate([34, 52, 40, 62, 46, 56]):
-        x = 8 + i * 22
-        d.rectangle([x, 96 - bh, x + 16, 96], fill=(34, 52, 44))
-        for wy in range(96 - bh + 6, 90, 10):
-            d.rectangle([x + 4, wy, x + 8, wy + 4], fill=(120, 150, 110))
-    # chip
-    cx, cy = 210, 48
-    for k in range(-2, 3):
-        d.line([(cx + k * 14, cy - 34), (cx + k * 14, cy - 24)],
-               fill=(120, 200, 140), width=3)
-        d.line([(cx + k * 14, cy + 24), (cx + k * 14, cy + 34)],
-               fill=(120, 200, 140), width=3)
-        d.line([(cx - 34, cy + k * 14), (cx - 24, cy + k * 14)],
-               fill=(120, 200, 140), width=3)
-        d.line([(cx + 24, cy + k * 14), (cx + 34, cy + k * 14)],
-               fill=(120, 200, 140), width=3)
-    d.rectangle([cx - 24, cy - 24, cx + 24, cy + 24], fill=(28, 90, 60),
-                outline=(120, 200, 140), width=2)
-    d.rectangle([cx - 12, cy - 12, cx + 12, cy + 12], fill=(16, 60, 40),
-                outline=(120, 200, 140), width=1)
-    # red down arrow + -7%
-    d.polygon([(282, 12), (304, 12), (304, 42), (316, 42), (293, 64),
-               (270, 42), (282, 42)], fill=(214, 48, 48))
-    d.text((254, 68), "-7%", font=sansb(15), fill=(255, 90, 80))
-    save_panel("lead3_nvidia.png", img)
-    return img
-
-
-def feat(w, h, bg, fn):
-    img = Image.new("RGB", (w, h), bg)
-    d = ImageDraw.Draw(img)
-    fn(d, w, h)
-    return img
-
-
-def panel_feat4():  # courthouse + prison bars (Bolton)
-    def draw(d, w, h):
-        vgrad(d, (0, 0, w, 30), (190, 200, 215), (150, 160, 180))
-        d.rectangle([0, 30, w, h], fill=(120, 118, 112))
-        d.polygon([(20, 30), (122, 30), (170, 8), (200, 8), (224, 30),
-                   (244, 30)], fill=(0, 0, 0)) if False else None
-        # courthouse pediment + columns
-        d.polygon([(30, 12), (122, 2), (214, 12)], fill=(235, 232, 225))
-        for cx in (48, 88, 128, 168, 200):
-            d.rectangle([cx - 5, 12, cx + 5, 40], fill=(245, 243, 236))
-        d.rectangle([24, 40, 220, 46], fill=(225, 222, 214))
-        # prison bars over lower half
-        for bx in range(28, 224, 22):
-            d.rectangle([bx, 46, bx + 6, h], fill=(40, 40, 44))
-    img = feat(244, 48, (150, 160, 180), draw)
-    save_panel("feat4_bolton.png", img)
-    return img
-
-
-def panel_feat5():  # clock at 1pm + flag stripes (execution)
-    def draw(d, w, h):
-        d.rectangle([0, 0, w, h], fill=(40, 52, 78))
-        for i in range(7):
-            d.rectangle([0, i * 8, w, i * 8 + 4], fill=(176, 40, 40)
-                        if i % 2 == 0 else (240, 240, 235))
-        d.rectangle([0, 0, 92, 30], fill=(40, 52, 78))
-        for i in range(4):
-            d.rectangle([4, 4 + i * 6, 88, 7 + i * 6],
-                        fill=(255, 255, 255))
-        # clock
-        d.ellipse([152, 4, 198, 44], fill=(250, 248, 240),
-                  outline=(30, 30, 30), width=2)
-        d.line([(175, 24), (175, 11)], fill=(30, 30, 30), width=2)
-        d.line([(175, 24), (186, 31)], fill=(30, 30, 30), width=2)
-    img = feat(244, 48, NAVY, draw)
-    save_panel("feat5_execution.png", img)
-    return img
-
-
-def panel_feat6():  # hearing room: desk, microphones, speech bubble
-    def draw(d, w, h):
-        vgrad(d, (0, 0, w, h), (96, 84, 70), (60, 52, 44))
-        d.rectangle([0, 38, w, h], fill=(88, 62, 40))
-        d.rectangle([0, 38, w, 42], fill=(120, 88, 56))
-        # microphones
-        for mx in (70, 122, 174):
-            d.line([(mx, 38), (mx, 22)], fill=(30, 30, 30), width=2)
-            d.ellipse([mx - 5, 14, mx + 5, 24], fill=(30, 30, 30))
-        # speech bubble
-        d.rounded_rectangle([150, 2, 238, 26], radius=7, fill=(255, 255, 255))
-        d.polygon([(168, 26), (176, 34), (180, 26)], fill=(255, 255, 255))
-        d.text((157, 7), "I do not recall", font=sansb(8), fill=INK)
-        d.text((14, 8), "200+", font=sansb(20), fill=(255, 214, 110))
-    img = feat(244, 48, (96, 84, 70), draw)
-    save_panel("feat6_huang.png", img)
-    return img
-
-
-def panel_feat7():  # desert mine camp, warning triangle
-    def draw(d, w, h):
-        vgrad(d, (0, 0, w, 34), (240, 200, 130), (250, 220, 160))
-        d.rectangle([0, 34, w, h], fill=(214, 178, 120))
-        d.polygon([(0, 34), (60, 12), (120, 34)], fill=(150, 118, 84))
-        d.polygon([(90, 34), (170, 6), (244, 34)], fill=(168, 132, 92))
-        # tents / camp
-        for tx in (30, 84, 138):
-            d.polygon([(tx, 48), (tx + 14, 34), (tx + 28, 48)],
-                      fill=(120, 100, 70))
-        # warning triangle
-        d.polygon([(196, 46), (214, 16), (232, 46)], fill=(240, 190, 40),
-                  outline=(30, 30, 30))
-        d.text((211, 28), "!", font=sansb(14), fill=(30, 30, 30))
-    img = feat(244, 48, (240, 200, 130), draw)
-    save_panel("feat7_rekodiq.png", img)
-    return img
-
-
-def panel_feat8():  # White House-style building + podium mic
-    def draw(d, w, h):
-        vgrad(d, (0, 0, w, h), (170, 200, 225), (120, 160, 195))
-        # building
-        d.rectangle([52, 16, 192, 44], fill=(245, 243, 236))
-        d.polygon([(52, 16), (122, 2), (192, 16)], fill=(235, 232, 225))
-        for cx in (70, 100, 130, 160):
-            d.rectangle([cx - 4, 18, cx + 4, 44], fill=(220, 217, 208))
-        d.rectangle([112, 32, 132, 44], fill=(60, 60, 60))
-        # podium + mic
-        d.polygon([(150, 44), (196, 44), (192, 48), (154, 48)],
-                  fill=(120, 60, 40))
-        d.line([(186, 44), (186, 30)], fill=(30, 30, 30), width=2)
-        d.ellipse([182, 24, 190, 32], fill=(30, 30, 30))
-        # flags
-        d.line([(60, 16), (60, 2)], fill=(30, 30, 30), width=1)
-        d.rectangle([60, 2, 76, 10], fill=(176, 40, 40))
-        d.line([(184, 16), (184, 2)], fill=(30, 30, 30), width=1)
-        d.rectangle([184, 2, 200, 10], fill=(40, 52, 120))
-    img = feat(244, 48, (170, 200, 225), draw)
-    save_panel("feat8_waltz.png", img)
-    return img
-
-
-def panel_feat9():  # giant arch with red X + capitol dome
-    def draw(d, w, h):
-        vgrad(d, (0, 0, w, h), (200, 214, 230), (150, 170, 195))
-        # capitol dome
-        d.ellipse([18, 26, 62, 46], fill=(240, 238, 230))
-        d.rectangle([14, 42, 66, 48], fill=(235, 232, 224))
-        # arch
-        d.arc([100, 2, 192, 52], 180, 360, fill=(120, 120, 125), width=7)
-        # red X over arch
-        d.line([(142, 6), (168, 36)], fill=(200, 30, 30), width=5)
-        d.line([(168, 6), (142, 36)], fill=(200, 30, 30), width=5)
-        # judge gavel
-        d.rectangle([206, 36, 234, 42], fill=(120, 80, 40))
-        d.line([(220, 42), (228, 48)], fill=(120, 80, 40), width=3)
-    img = feat(244, 48, (200, 214, 230), draw)
-    save_panel("feat9_arch.png", img)
-    return img
-
-
-def panel_feat10():  # Hong Kong skyline + scales of justice
-    def draw(d, w, h):
-        vgrad(d, (0, 0, w, h), (250, 180, 120), (220, 120, 90))
-        for i, (bx, bh) in enumerate([(0, 24), (30, 36), (62, 30),
-                                      (96, 42), (132, 32), (168, 38),
-                                      (204, 26)]):
-            d.rectangle([bx, 48 - bh, bx + 26, 48], fill=(70, 60, 70))
-            for wy in range(48 - bh + 5, 44, 8):
-                d.rectangle([bx + 5, wy, bx + 9, wy + 4],
-                            fill=(255, 220, 130))
-        # scales
-        d.line([(122, 6), (122, 26)], fill=(40, 40, 40), width=2)
-        d.line([(104, 12), (140, 12)], fill=(40, 40, 40), width=2)
-        d.polygon([(100, 26), (108, 26), (104, 16)], fill=(60, 60, 60))
-        d.polygon([(136, 26), (144, 26), (140, 16)], fill=(60, 60, 60))
-    img = feat(244, 48, (250, 180, 120), draw)
-    save_panel("feat10_choi.png", img)
-    return img
-
-
-def panel_feat11():  # plane dropping leaflets over island
-    def draw(d, w, h):
-        vgrad(d, (0, 0, w, 36), (140, 195, 225), (190, 220, 240))
-        d.rectangle([0, 36, w, h], fill=(70, 140, 170))
-        cloud(d, 40, 12, 0.6)
-        cloud(d, 200, 8, 0.5)
-        # island
-        d.ellipse([70, 36, 180, 48], fill=(110, 170, 90))
-        # plane
-        d.polygon([(150, 14), (196, 18), (150, 22), (164, 18)],
-                  fill=(240, 240, 240))
-        d.polygon([(168, 18), (176, 10), (180, 18)], fill=(220, 220, 220))
-        # leaflets falling
-        for (lx, ly) in [(150, 26), (158, 32), (166, 28), (174, 36),
-                         (182, 30)]:
-            d.rectangle([lx, ly, lx + 6, ly + 4], fill=(255, 255, 255))
-    img = feat(244, 48, (140, 195, 225), draw)
-    save_panel("feat11_cuba.png", img)
-    return img
-
-
-def panel_feat12():  # UK + France flags, phone with red X
-    def draw(d, w, h):
-        d.rectangle([0, 0, w, h], fill=(235, 230, 220))
-        # Union Jack (simplified)
-        d.rectangle([16, 10, 96, 46], fill=(40, 60, 140))
-        d.line([(16, 10), (96, 46)], fill=(255, 255, 255), width=6)
-        d.line([(96, 10), (16, 46)], fill=(255, 255, 255), width=6)
-        d.line([(56, 10), (56, 46)], fill=(255, 255, 255), width=10)
-        d.line([(16, 28), (96, 28)], fill=(255, 255, 255), width=10)
-        d.line([(56, 10), (56, 46)], fill=(200, 30, 30), width=4)
-        d.line([(16, 28), (96, 28)], fill=(200, 30, 30), width=4)
-        # French tricolore
-        d.rectangle([112, 10, 138, 46], fill=(40, 60, 160))
-        d.rectangle([138, 10, 164, 46], fill=(255, 255, 255))
-        d.rectangle([164, 10, 190, 46], fill=(200, 30, 30))
-        # phone with red X
-        d.rounded_rectangle([200, 8, 232, 48], radius=5, fill=(40, 40, 44))
-        d.rectangle([206, 14, 226, 38], fill=(150, 200, 230))
-        d.line([(204, 12), (228, 44)], fill=(220, 40, 40), width=4)
-        d.line([(228, 12), (204, 44)], fill=(220, 40, 40), width=4)
-    img = feat(244, 48, (235, 230, 220), draw)
-    save_panel("feat12_ukfrance.png", img)
-    return img
-
-
-def panel_feat13():  # crown + AI chip + document (Machina Carta)
-    def draw(d, w, h):
-        vgrad(d, (0, 0, w, h), (60, 50, 90), (40, 34, 64))
-        # document
-        d.rectangle([14, 10, 96, 46], fill=(250, 246, 235))
-        for ly in (16, 23, 30, 37):
-            d.line([(22, ly), (88, ly)], fill=(120, 110, 90), width=2)
-        d.text((22, 42), "", font=sans(6))
-        # crown
-        d.polygon([(130, 40), (130, 18), (146, 28), (158, 12), (170, 28),
-                   (186, 18), (186, 40)], fill=(230, 190, 60))
-        d.rectangle([130, 40, 186, 46], fill=(210, 170, 50))
-        for cx in (140, 158, 176):
-            d.ellipse([cx - 3, 20, cx + 3, 26], fill=(200, 40, 60))
-        # chip
-        d.rectangle([200, 16, 232, 48], fill=(30, 90, 60),
-                    outline=(120, 200, 140), width=2)
-        d.rectangle([208, 24, 224, 40], fill=(16, 60, 40))
-        for k in range(3):
-            d.line([(204 + k * 12, 12), (204 + k * 12, 16)],
-                   fill=(120, 200, 140), width=2)
-            d.line([(204 + k * 12, 44), (204 + k * 12, 48)],
-                   fill=(120, 200, 140), width=2)
-    img = feat(244, 48, (60, 50, 90), draw)
-    save_panel("feat13_machina.png", img)
-    return img
-
-
-def panel_feat14():  # ballot box + SA flag colours
-    def draw(d, w, h):
-        vgrad(d, (0, 0, w, h), (250, 220, 150), (240, 190, 110))
-        # SA flag band (simplified Y)
-        d.rectangle([0, 0, w, 10], fill=(200, 40, 40))
-        d.rectangle([0, 42, w, 48], fill=(40, 70, 160))
-        d.polygon([(0, 10), (70, 26), (0, 42)], fill=(0, 120, 60))
-        d.polygon([(0, 14), (58, 26), (0, 38)], fill=(255, 215, 0))
-        # ballot box
-        d.rectangle([96, 20, 160, 46], fill=(245, 243, 236),
-                    outline=(40, 40, 40), width=2)
-        d.rectangle([112, 12, 144, 20], fill=(255, 255, 255),
-                    outline=(40, 40, 40), width=1)
-        d.line([(112, 12), (144, 12)], fill=(40, 40, 40), width=1)
-        # ballot paper going in
-        d.rectangle([120, 6, 136, 14], fill=(255, 255, 255),
-                    outline=(40, 40, 40))
-        # sun
-        d.ellipse([196, 14, 224, 42], fill=(255, 200, 60))
-    img = feat(244, 48, (250, 220, 150), draw)
-    save_panel("feat14_southafrica.png", img)
-    return img
-
-
-def panel_feat15():  # Delhi smog skyline, mask icon, dim sun
-    def draw(d, w, h):
-        vgrad(d, (0, 0, w, h), (200, 190, 170), (160, 150, 135))
-        # dim sun in haze
-        d.ellipse([196, 6, 226, 36], fill=(220, 190, 120))
-        # skyline in haze
-        for i, (bx, bh) in enumerate([(0, 22), (34, 32), (70, 26),
-                                      (108, 38), (148, 30), (186, 24)]):
-            d.rectangle([bx, 48 - bh, bx + 30, 48], fill=(110, 102, 92))
-        # house with window + mask icon
-        d.rectangle([96, 30, 130, 46], fill=(190, 170, 130))
-        d.polygon([(94, 30), (113, 20), (132, 30)], fill=(170, 140, 100))
-        d.rectangle([106, 36, 120, 46], fill=(90, 80, 70))
-        # face mask (simple rounded shape with straps)
-        d.rounded_rectangle([150, 32, 182, 44], radius=6, fill=(240, 240, 240),
-                            outline=(120, 120, 120))
-        d.line([(150, 36), (146, 34)], fill=(120, 120, 120), width=1)
-        d.line([(150, 42), (146, 44)], fill=(120, 120, 120), width=1)
-        d.line([(182, 36), (186, 34)], fill=(120, 120, 120), width=1)
-        d.line([(182, 42), (186, 44)], fill=(120, 120, 120), width=1)
-    img = feat(244, 48, (200, 190, 170), draw)
-    save_panel("feat15_delhi.png", img)
-    return img
-
-
-# ---------------------------------------------------------------- map panel
-PINS = [  # (number, lat, lon) from NEWS.md
-    (1, 26.5, 56.3), (2, 26.0, 117.5), (3, 37.4, -122.0),
-    (4, 39.0, -76.9), (5, 31.1, -97.8), (6, 38.9, -77.0),
-    (7, 28.9, 62.2), (8, 38.85, -77.05), (9, 38.95, -76.95),
-    (10, 22.3, 114.2), (11, 23.1, -82.4), (12, 51.5, -0.1),
-    (13, 51.45, -0.15), (14, -26.2, 28.0), (15, 28.6, 77.2),
+# Editorial copy is intentionally concise; attribution remains within each card.
+stories = [
+ (1,'MIDDLE EAST / HORMUZ','F-16 down; pilot rescued','Trump: drone boat rescued pilot, “in good shape”. Cause not stated.','AP / BBC','DEVELOPING'),
+ (2,'CHINA / FUJIAN','Tunnel fire kills 26','Deaths reported 5 Dec: 22 at scene, 4 in hospital. Fire began late 4 Dec.','Reuters / CCTV','CONFIRMED'),
+ (3,'US / CALIFORNIA','Nvidia misses filing deadline','10-Q cites “material weaknesses”. Bosses faulted; shares -7% Friday.','TechCrunch / WSJ','REPORTED'),
+ (4,'US / MARYLAND','Bolton jailed 6 months','Classified-material case; sentenced Friday.','BBC','CONFIRMED'),
+ (5,'US / TEXAS','Hasan: no court halt','Firing squad set for Sat 1pm CST; Army’s first execution in 65 years.','BBC / AP','CONFIRMED'),
+ (6,'US / WASHINGTON DC','Huang’s 200+ non-answers','“I do not recall” / “I don’t know”; House transcript released Saturday.','AP / BBC','CONFIRMED'),
+ (7,'PAKISTAN / BALOCHISTAN','Reko Diq: five killed','Several hostages; rescue ongoing. BLF claims camp attack.','BBC / Reuters','DEVELOPING'),
+ (8,'HONG KONG','Choi murder: 3 convicted','Three convicted of murdering influencer Abby Choi.','BBC','CONFIRMED'),
+ (9,'CUBA / HAVANA','Cuba condemns leaflet flight','Cuba calls plane’s leaflet drop a “violation” of its airspace.','BBC','REPORTED'),
+ (10,'EUROPE / LONDON','UK / France: “a new low”','Joint denial of Russia’s claims about a Burnham–Macron call.','BBC','REPORTED'),
+ (11,'UNITED KINGDOM','AI’s “Machina Carta”','King Charles and tech leaders set safety, accountability principles.','BBC Papers','REPORTED'),
+ (12,'SOUTH AFRICA','Local vote: ANC back in mix','Some voters unhappy, BBC reports. No result figures reported.','BBC','REPORTED'),
+ (13,'INDIA / DELHI','Delhi family limits outdoor time','Toxic air: family limits time outside for their three-year-old.','BBC','REPORTED'),
+ (14,'THE GAMBIA / BANJUL','Gambia votes with marbles','Barrow seeks third term; votes go into drums. No winner yet.','Reuters / AP','CONFIRMED'),
+ (15,'SAUDI ARABIA / RIYADH','Houthi missile intercepted','Saudi-led coalition says it downed a missile aimed at Riyadh.','Reuters / SPA','REPORTED'),
 ]
-# pixel offsets so close pins stay readable (DC cluster 6/8/9,
-# Fujian/Hong Kong 2/10, Cuba 11 near the DC cluster)
-PIN_OFF = {6: (-17, -11), 8: (2, 13), 9: (17, -9),
-           2: (12, -9), 10: (-12, 9), 11: (-15, 8)}
-
-
-def panel_map():
-    w, h = 1000, 88
-    img = Image.new("RGB", (w, h), (178, 214, 232))
-    d = ImageDraw.Draw(img)
-    LAND = (232, 214, 168)
-    continents = [
-        [(-168, 66), (-140, 70), (-120, 71), (-95, 80), (-75, 73),
-         (-60, 60), (-75, 45), (-80, 32), (-90, 20), (-105, 20),
-         (-115, 30), (-125, 40), (-150, 60)],
-        [(-80, 10), (-60, 5), (-35, -5), (-40, -25), (-55, -35),
-         (-70, -50), (-75, -20), (-80, 0)],
-        [(-17, 15), (-10, 35), (10, 37), (30, 31), (43, 12), (51, 10),
-         (40, -10), (35, -25), (20, -35), (12, -18), (8, 4), (-8, 4)],
-        [(-10, 36), (0, 44), (-5, 48), (10, 55), (20, 58), (30, 60),
-         (40, 68), (60, 70), (90, 75), (120, 73), (150, 70), (180, 66),
-         (170, 60), (160, 55), (140, 45), (130, 35), (120, 25),
-         (105, 10), (95, 8), (80, 8), (75, 20), (60, 25), (50, 30),
-         (40, 36), (25, 36), (10, 37)],
-        [(113, -22), (125, -14), (142, -11), (150, -22), (153, -32),
-         (140, -38), (130, -32), (115, -35)],
-        [(-5, -5), (5, -5), (5, 5), (-5, 5)],  # placeholder removed below
-    ]
-    continents = continents[:5]
-
-    def xy(lat, lon):
-        return ((lon + 180.0) / 360.0 * w, (75.0 - lat) / 135.0 * h)
-
-    for poly in continents:
-        pts = [xy(lat, lon) for lon, lat in poly]
-        d.polygon(pts, fill=LAND, outline=(180, 160, 110))
-    for n, lat, lon in PINS:
-        px, py = xy(lat, lon)
-        ox, oy = PIN_OFF.get(n, (0, 0))
-        qx, qy = px + ox, py + oy
-        if (ox, oy) != (0, 0):
-            d.line([(px, py), (qx, qy)], fill=(60, 60, 60), width=1)
-            d.ellipse([px - 2, py - 2, px + 2, py + 2], fill=(60, 60, 60))
-        r = 8
-        d.ellipse([qx - r, qy - r, qx + r, qy + r], fill=RED2,
-                  outline=(255, 255, 255), width=1)
-        f = sansb(9)
-        t = str(n)
-        d.text((qx - f.getlength(t) / 2, qy - 6), t, font=f,
-               fill=(255, 255, 255))
-    save_panel("map_world.png", img)
-    return img
-
-
-# ---------------------------------------------------------------- page
-LEADS = [
-    dict(n=1, kicker="MIDDLE EAST \u2014 STRAIT OF HORMUZ",
-         head="F-16 DOWN, PILOT RESCUED BY DRONE BOAT",
-         summ="US jet down near the Strait of Hormuz; pilot \u201cin good "
-              "shape\u201d, per Trump. Cause of the crash not stated.",
-         src="AP \u00b7 BBC", badge="DEVELOPING"),
-    dict(n=2, kicker="CHINA \u2014 FUJIAN",
-         head="TUNNEL FIRE KILLS 26",
-         summ="Truck fire in the Jikeng Tunnel: 22 died at the scene, 4 "
-              "later in hospital. Deaths reported Sat 5 Dec; the fire "
-              "began late on Friday.",
-         src="REUTERS \u00b7 CCTV", badge="CONFIRMED"),
-    dict(n=3, kicker="UNITED STATES \u2014 CALIFORNIA",
-         head="NVIDIA MISSES FILING DEADLINE, BLAMES ITS BOSSES",
-         summ="Quarterly 10-Q late; the filing cites \u201cmaterial "
-              "weaknesses\u201d in controls. Shares fell 7% on Friday.",
-         src="TECHCRUNCH \u00b7 WSJ", badge="REPORTED"),
+briefs = [
+ (16,'Botswana Star diamond tours before cut and auction','BBC'),
+ (17,'Billionaire numbers reach a record high','BBC'),
+ (18,'Wall Street to launch all-night share trading','BBC'),
+ (19,'Bugis house-moving: Mappalette Bola, South Sulawesi','Inshorts'),
+ (20,'González, Machado due at Coromoto pilgrimage in Guanare Sat','report'),
+ (21,'World Soil Day: annual observance on 5 December','Mongabay'),
+ (22,'N. Ireland school repair backlog about £800m','BBC'),
+ (23,'Newport hospital intruders share patient records','BBC'),
+ (24,'Mexico: newborn’s body in hospital medical waste','Inshorts'),
+ (25,'Trump defends Huang after congressional grilling','BBC'),
+ (26,'CERN: possible first evidence of instantons','Live Science'),
+ (27,'NASA shares northern lights video from space','NDTV'),
+ (28,'Dexter-copy murder: man given life sentence','BBC'),
+ (29,'Jaan Tallinn (Anthropic investor): AI needs human control','BBC'),
+ (30,'Judd Trump beats O’Sullivan 6-4; UK semi-finals','BBC'),
+ (31,'Batman’s Dark Knight bike sells for £567,000','BBC'),
+ (32,'Trump names Mike Waltz press secretary','WAMC'),
+ (33,'Second judge blocks Trump’s giant arch plan','BBC'),
+ (34,'Scheduled: US–Mexico third-place; Jamaica–Canada final','Reuters'),
+ (35,'87 fossil skulls test six human-evolution models','TOI'),
 ]
 
-FEATURES = [
-    dict(n=4, kicker="UNITED STATES \u2014 MARYLAND",
-         head="BOLTON JAILED FOR SIX MONTHS",
-         summ="Ex-Trump adviser sentenced in Maryland for mishandling "
-              "classified material.",
-         src="BBC", badge="CONFIRMED"),
-    dict(n=5, kicker="UNITED STATES \u2014 TEXAS",
-         head="NO HALT FOR FIRING-SQUAD EXECUTION",
-         summ="Supreme Court won't stop Hasan's execution, Sat 1pm CST "
-              "at Fort Hood \u2014 Army's first in 65 years.",
-         src="BBC \u00b7 AP", badge="CONFIRMED"),
-    dict(n=6, kicker="UNITED STATES \u2014 WASHINGTON DC",
-         head="HUANG: \u201cI DO NOT RECALL\u201d 200+ TIMES",
-         summ="Nvidia chief said it 200+ times in closed-door House "
-              "testimony; transcript released 5 Dec.",
-         src="AP \u00b7 BBC", badge="CONFIRMED"),
-    dict(n=7, kicker="PAKISTAN \u2014 BALOCHISTAN",
-         head="HOSTAGES SEIZED AT REKO DIQ CAMP",
-         summ="Militants stormed the Barrick camp at Reko Diq; BLF "
-              "claimed it. Military official: 3\u20134 held; rescue "
-              "ongoing.",
-         src="REUTERS \u00b7 CNN", badge="DEVELOPING"),
-    dict(n=8, kicker="UNITED STATES \u2014 WASHINGTON DC",
-         head="WALTZ NAMED PRESS SECRETARY",
-         summ="Trump named UN Ambassador Mike Waltz as his press "
-              "secretary.",
-         src="WAMC", badge="CONFIRMED"),
-    dict(n=9, kicker="UNITED STATES \u2014 WASHINGTON DC",
-         head="SECOND JUDGE BLOCKS GIANT ARCH",
-         summ="A second US judge blocked Trump\u2019s plan for a giant "
-              "arch in Washington.",
-         src="BBC", badge="CONFIRMED"),
-    dict(n=10, kicker="HONG KONG",
-         head="THREE CONVICTED OF ABBY CHOI MURDER",
-         summ="Three convicted of murdering Hong Kong influencer Abby "
-              "Choi, in one of the city\u2019s most notorious cases.",
-         src="BBC", badge="CONFIRMED"),
-    dict(n=11, kicker="CUBA \u2014 HAVANA",
-         head="CUBA CONDEMNS LEAFLET-DROP PLANE",
-         summ="Havana condemned the plane as a \u201cviolation\u201d of its "
-              "airspace \u2014 Cuba\u2019s word.",
-         src="BBC", badge="REPORTED"),
-    dict(n=12, kicker="EUROPE \u2014 LONDON",
-         head="UK, FRANCE: RUSSIA CALL CLAIMS \u201cA NEW LOW\u201d",
-         summ="Britain and France denounced Russia\u2019s claims about a "
-              "Burnham\u2013Macron call transcript as \u201ca new low\u201d.",
-         src="BBC", badge="REPORTED"),
-    dict(n=13, kicker="UNITED KINGDOM \u2014 LONDON",
-         head="KING CHARLES AND TECH LEADERS SET OUT AI PRINCIPLES",
-         summ="\u201cMachina Carta\u201d principles for responsible AI, "
-              "focused on safety and accountability.",
-         src="BBC", badge="REPORTED"),
-    dict(n=14, kicker="SOUTH AFRICA",
-         head="SOUTH AFRICA VOTES \u2014 ANC BACK, SOME UNHAPPY",
-         summ="Local elections under way; the ANC is back in the mix, "
-              "and some voters are not happy. No results yet.",
-         src="BBC", badge="REPORTED"),
-    dict(n=15, kicker="INDIA \u2014 DELHI",
-         head="DELHI AIR \u201cSO TOXIC WE LIMIT OUR THREE-YEAR-OLD\u2019S "
-              "TIME OUTSIDE\u201d",
-         summ="One family limits their child\u2019s time outside, in a "
-              "BBC report on the capital\u2019s pollution \u2014 a "
-              "resident\u2019s words.",
-         src="BBC", badge="REPORTED"),
+def place_scene(n,x,y,w,h):
+    art=scene(n);art.save(PANEL/f'{n:02d}-scene.png',optimize=True)
+    page.paste(art.resize((round(w*S),round(h*S)),Image.Resampling.LANCZOS),(round(x*S),round(y*S)))
+    d.ellipse((round((x+5)*S),round((y+5)*S),round((x+25)*S),round((y+25)*S)),fill=RED,outline=PAPER,width=2*S)
+    t=str(n);txt(x+15-length(t,10,True)/2,y+7,t,10,True,fill='#ffffff')
+
+def badge(x,y,w,label):
+    color={'CONFIRMED':'#32694e','REPORTED':'#344e64','DEVELOPING':'#aa6a20'}[label]
+    tw=length(label,7.2,True)+9
+    rect((x+w-tw,y,x+w,y+10),color)
+    txt(x+w-tw+4,y-.1,label,7.2,True,fill='#ffffff')
+
+rect((7,7,1017,1017),None,INK,.7)
+line([(14,15),(1010,15)],INK,1.5)
+title='THE WORLD IN ONE DAY'
+txt((1024-length(title,43,True,True))/2,16,title,43,True,True)
+date='SATURDAY, 5 DECEMBER 2026'
+txt((1024-length(date,22,True))/2,66,date,22,True,fill=RED)
+sub='Thirty-five stories from one Saturday — verified from the day’s reporting.'
+txt((1024-length(sub,11.7))/2,94,sub,11.7)
+rect((8,114,1016,136),RED)
+stats=['26 DEAD IN FUJIAN TUNNEL FIRE','F-16 PILOT RESCUED','GAMBIA VOTES','BOLTON JAILED 6 MONTHS','COALITION SAYS HOUTHI MISSILE DOWNED']
+# Measured segment widths keep five facts separate.
+stat='  ·  '.join(stats)
+txt((1024-length(stat,10.1,True))/2,118,stat,10.1,True,fill='#fff7e8')
+
+for i,story in enumerate(stories[:3]):
+    n,region,head,body,source,status=story
+    x=14+i*336; w=324;y=143
+    place_scene(n,x,y,w,97)
+    txt(x,244,region,9.3,True,fill=RED)
+    wrapped(x,258,head,w,18.3,20,2,True,True)
+    wrapped(x,301,body,w,10.7,13.3,3)
+    txt(x,343,source+' · 5 Dec',8.4,fill=MUTED);badge(x,343,w,status)
+    if i<2:line([(x+w+6,143),(x+w+6,354)],'#c5bead')
+line([(14,357),(1010,357)],RED,1.3)
+txt(14,360,'THE DAY ACROSS THE WORLD',10,True,fill=RED)
+txt(830,360,'12 MORE ILLUSTRATED REPORTS',8.5,True,fill=MUTED)
+for i,story in enumerate(stories[3:]):
+    n,region,head,body,source,status=story
+    x=14+(i%4)*252; y=377+(i//4)*119;w=240
+    place_scene(n,x,y,w,43)
+    txt(x,y+45,region,8.4,True,fill=RED)
+    wrapped(x,y+57,head,w,11.4,12.7,2,True,True)
+    wrapped(x,y+84,body,w,9.4,11.3,2)
+    txt(x,y+108,source+' · 5 Dec',7.9,fill=MUTED);badge(x,y+108,w,status)
+    if i%4!=3:line([(x+w+6,y),(x+w+6,y+116)],'#c5bead')
+    line([(x,y+118),(x+w,y+118)],'#c5bead',.5)
+
+# Coastlines authored as geographic outlines, not adapted from another entry.
+coasts=[
+ [(-168,71),(-151,70),(-141,60),(-135,57),(-130,51),(-127,48),(-124,41),(-117,32),(-111,31),(-114,28),(-110,23),(-106,23),(-102,18),(-96,16),(-91,18),(-87,21),(-86,16),(-83,10),(-78,9),(-78,15),(-82,23),(-80,26),(-81,31),(-77,35),(-74,40),(-67,45),(-61,47),(-56,52),(-63,59),(-76,62),(-81,70),(-96,74),(-112,71),(-123,72),(-138,69),(-154,72)],
+ [(-73,60),(-49,60),(-40,66),(-22,76),(-35,83),(-53,82),(-61,76)],
+ [(-80,12),(-73,11),(-68,10),(-61,7),(-52,4),(-50,-2),(-35,-5),(-36,-12),(-40,-21),(-48,-28),(-53,-34),(-63,-41),(-68,-55),(-74,-51),(-73,-39),(-72,-29),(-76,-17),(-81,-5),(-77,2)],
+ [(-17,15),(-16,22),(-10,30),(-5,35),(9,37),(12,33),(21,32),(25,31),(33,31),(35,25),(42,12),(51,11),(45,2),(41,-11),(35,-20),(32,-30),(20,-35),(15,-29),(11,-18),(13,-8),(8,4),(1,5),(-5,5),(-11,7)],
+ [(-10,36),(-10,43),(-4,48),(2,51),(8,54),(7,58),(14,65),(20,71),(29,70),(31,62),(38,65),(45,68),(60,69),(75,73),(98,76),(113,73),(130,71),(147,72),(163,68),(179,65),(177,55),(164,59),(156,51),(143,50),(141,43),(133,43),(130,35),(123,38),(121,30),(122,25),(114,22),(108,17),(110,8),(104,1),(100,7),(99,17),(92,22),(88,21),(80,8),(75,13),(72,22),(66,25),(57,25),(51,30),(48,29),(56,21),(52,16),(43,12),(38,19),(35,29),(29,36),(25,39),(24,35),(20,40),(15,39),(12,45),(7,44),(3,42),(-1,43),(-7,37)],
+ [(-8,50),(-5,58),(0,59),(2,52)],[(130,32),(136,35),(140,40),(142,45),(145,44),(141,37),(135,33)],
+ [(113,-22),(114,-30),(116,-35),(128,-33),(135,-35),(140,-38),(150,-38),(153,-28),(145,-16),(137,-12),(131,-12),(129,-17),(121,-18)],
+ [(47,-13),(50,-17),(48,-25),(44,-25),(44,-19)],[(96,5),(105,-4),(113,-7),(120,-8),(124,-9),(119,-5),(110,-5),(105,0)],
+ [(120,18),(123,13),(125,7),(121,5),(118,9)],[(133,-3),(141,-2),(151,-6),(145,-10),(137,-8)],[(166,-35),(174,-41),(169,-46),(165,-44)],
 ]
+pins=[(1,26.5,56.3),(2,26,117.5),(3,37.4,-122),(4,39,-76.9),(5,31.1,-97.8),(6,38.9,-77),(7,28.9,62.2),(8,22.3,114.2),(9,23.1,-82.4),(10,51.5,-.1),(11,51.45,-.15),(12,-26.2,28),(13,28.6,77.2),(14,13.5,-16.6),(15,24.7,46.7)]
+mapim=Image.new('RGB',(1008*S,101*S),'#e3e7df');md=ImageDraw.Draw(mapim)
+def mp(lon,lat):return ((18+(lon+180)*1.12)*S,(6+(84-lat)*.62)*S)
+for lat in [-40,0,40]:md.line([mp(-180,lat),mp(180,lat)],fill='#cad6cf',width=1*S)
+for lon in range(-160,181,40):md.line([mp(lon,-58),mp(lon,82)],fill='#cad6cf',width=1*S)
+for coast in coasts:md.polygon([mp(lon,lat) for lon,lat in coast],fill='#babf9f',outline='#7f9688',width=S)
+# Label locations differ from geographic dots only where a leader is needed.
+labels={1:(324,34),2:(390,28),3:(45,31),4:(104,19),5:(88,67),6:(149,19),7:(348,53),8:(382,75),9:(145,72),10:(208,15),11:(235,15),12:(263,86),13:(368,21),14:(191,67),15:(302,71)}
+for n,lat,lon in pins:
+    ax,ay=mp(lon,lat);lx,ly=labels[n];lx*=S;ly*=S
+    md.line([(ax,ay),(lx,ly)],fill='#616f68',width=S)
+    md.ellipse((ax-1.6*S,ay-1.6*S,ax+1.6*S,ay+1.6*S),fill=INK)
+    md.ellipse((lx-7*S,ly-7*S,lx+7*S,ly+7*S),fill=RED,outline=PAPER,width=S)
+    md.text((lx-md.textlength(str(n),font=font(7.7,True))/2,ly-5.3*S),str(n),font=font(7.7,True),fill='white')
+md.line([(439*S,8*S),(439*S,94*S)],fill='#a8b7ac',width=S)
+md.text((451*S,5*S),'WHERE THE NEWS HAPPENED',font=font(10.4,True),fill=RED)
+keys=['Hormuz / F-16','Fujian / tunnel','California / Nvidia','Maryland / Bolton','Texas / Hasan','DC / Huang','Reko Diq / camp','Hong Kong / Choi','Havana / leaflets','London / call denial','London / AI principles','South Africa / vote','Delhi / toxic air','Banjul / marble vote','Riyadh / missile']
+for j,key in enumerate(keys):
+    xx=451+(j//5)*181;yy=25+(j%5)*14
+    md.text((xx*S,yy*S),f'{j+1:02d}',font=font(9.2,True),fill=RED)
+    md.text(((xx+20)*S,yy*S),key,font=font(8.9),fill=INK)
+mapim.resize((1008,101),Image.Resampling.LANCZOS).save(PANEL/'16-world-map.png',optimize=True)
+page.paste(mapim,(8*S,737*S))
+line([(8,734),(1016,734)],RED,1.1)
 
-BRIEFS = [
-    (16, "Botswana Star diamond goes on world tour before cut and auction"),
-    (17, "Number of billionaires hits a record high"),
-    (18, "Wall Street to launch all-night share trading"),
-    (19, "Mappalette Bola: the Bugis house-moving tradition of South Sulawesi"),
-    (20, "Gonz\u00e1lez and Machado due at the Coromoto pilgrimage in Guanare on Saturday"),
-    (21, "World Soil Day"),
-    (22, "Northern Ireland school maintenance backlog is about \u00a3800m"),
-    (23, "Urban Explorers enter Newport hospitals and share patient records"),
-    (24, "Newborn\u2019s body found in a medical-waste container at an IMSS hospital in Mexico"),
-    (25, "Trump defends Jensen Huang a day after the Nvidia chief\u2019s grilling in Congress"),
-    (26, "CERN physicists report possible first evidence of instantons"),
-    (27, "Cloudflare brings forward its post-quantum deadline to 2027"),
-    (28, "NASA shares video of the northern lights from space"),
-    (29, "Man jailed for life for a murder copying the Dexter TV show"),
-    (30, "Up launches Australia\u2019s first MCP banking connector for ChatGPT and Claude"),
-    (31, "Google Cloud launches a 50%-cheaper deferred Gemini tier"),
-    (32, "White House AI Task Force sets first safety deadlines for six frontier AI firms"),
-    (33, "US women play Mexico in the CONCACAF W third-place match on Saturday; Jamaica face Canada in the final"),
-    (34, "Study of 87 fossil skulls tests six models of human evolution"),
-    (35, "Woodside Energy discloses US$50m lifecycle savings from AI maintenance tools"),
-]
-
-STAT_STRIP = ("26 DEAD IN FUJIAN TUNNEL FIRE  \u00b7  F-16 PILOT RESCUED  "
-              "\u00b7  BOLTON JAILED 6 MONTHS  \u00b7  HUANG: 200+ "
-              "\u201cDON\u2019T RECALL\u201d  \u00b7  3 CONVICTED IN CHOI MURDER")
-
-DATE_CHECK = ("DATE CHECK \u2014 This page is Saturday 5 December 2026 only. "
-              "Left out because they happened earlier: Papua toll (4 Dec), "
-              "RBI rate rise (4 Dec), Sarov blast (4 Dec), Tesla FSD China "
-              "(4 Dec), TSMC $100bn (4 Dec), Fiji quake (4 Dec), Ladakh "
-              "turnout (4 Dec), CAT answer key (3 Dec).")
-
-
-def section_head(d, y, text):
-    d.text((12, y), text, font=sansb(11), fill=RED)
-    d.line([(12 + sansb(11).getlength(text) + 8, y + 6), (1012, y + 6)],
-           fill=RED, width=1)
-    return y + 12
-
-
-def draw_lead(d, page, x, y, w, item, img):
-    page.paste(img, (x, y))
-    num_disc(d, x + 13, y + 13, item["n"])
-    ty = y + img.height + 5
-    d.text((x, ty), item["kicker"], font=sansb(9), fill=RED)
-    ty += 13
-    for ln in wrap_text(item["head"], serifb(13), w):
-        d.text((x, ty), ln, font=serifb(13), fill=INK)
-        ty += 16
-    ty += 2
-    for ln in wrap_text(item["summ"], sans(10), w):
-        d.text((x, ty), ln, font=sans(10), fill=(50, 48, 44))
-        ty += 13
-    ty += 3
-    d.text((x, ty), item["src"], font=sans(8), fill=GREY)
-    badge(d, x + w - 78, ty - 1, item["badge"])
-    return ty + 12
-
-
-def draw_feat(d, page, x, y, w, item, img):
-    page.paste(img, (x, y))
-    num_disc(d, x + 12, y + 12, item["n"], r=10)
-    ty = y + img.height + 4
-    d.text((x, ty), item["kicker"], font=sansb(8), fill=RED)
-    ty += 11
-    for ln in wrap_text(item["head"], serifb(10), w)[:2]:
-        d.text((x, ty), ln, font=serifb(10), fill=INK)
-        ty += 12
-    ty += 1
-    for ln in wrap_text(item["summ"], sans(9), w)[:2]:
-        d.text((x, ty), ln, font=sans(9), fill=(50, 48, 44))
-        ty += 11
-    ty += 2
-    d.text((x, ty), item["src"], font=sans(7), fill=GREY)
-    badge(d, x + w - 74, ty - 1, item["badge"])
-    return ty + 11
-
-
-def build():
-    lead_imgs = [panel_lead1(), panel_lead2(), panel_lead3()]
-    feat_imgs = [panel_feat4(), panel_feat5(), panel_feat6(),
-                 panel_feat7(), panel_feat8(), panel_feat9(),
-                 panel_feat10(), panel_feat11(), panel_feat12(),
-                 panel_feat13(), panel_feat14(), panel_feat15()]
-    map_img = panel_map()
-
-    page = Image.new("RGB", (W, H), CREAM)
-    d = ImageDraw.Draw(page)
-    d.rectangle([6, 6, W - 7, H - 7], outline=INK, width=1)
-    d.rectangle([10, 10, W - 11, H - 11], outline=LINE, width=1)
-
-    y = 12
-    # nameplate
-    t = "MERIDIAN LEDGER"
-    d.text(((W - serifb(13).getlength(t)) / 2, y), t, font=serifb(13),
-           fill=INK)
-    y += 15
-    t = "THE WORLD, IN PICTURES"
-    f = serifb(34)
-    d.text(((W - f.getlength(t)) / 2, y), t, font=f, fill=INK)
-    y += 38
-    t = "SATURDAY, 5 DECEMBER 2026"
-    f = serifb(23)
-    d.text(((W - f.getlength(t)) / 2, y), t, font=f, fill=RED)
-    y += 26
-    t = "Thirty-five stories from one Saturday \u2014 verified from the day\u2019s reporting."
-    f = serif(13)
-    d.text(((W - f.getlength(t)) / 2, y), t, font=f, fill=(60, 56, 50))
-    y += 15
-    # stat strip
-    d.rectangle([12, y, 1012, y + 22], fill=RED)
-    f = sansb(11)
-    d.text(((W - f.getlength(STAT_STRIP)) / 2, y + 4), STAT_STRIP,
-           font=f, fill=(255, 255, 255))
-    y += 22 + 4
-    y = section_head(d, y, "THE WORLD, IN PICTURES")
-    # leads
-    lw = 328
-    lead_y = y
-    lead_bottom = lead_y
-    for i, item in enumerate(LEADS):
-        lead_bottom = max(lead_bottom,
-                          draw_lead(d, page, 12 + i * (lw + 8), lead_y,
-                                    lw, item, lead_imgs[i]))
-    y = lead_bottom + 3
-    y = section_head(d, y, "ALSO MAKING NEWS \u2014 STORIES 4\u201315")
-    # features: 4 cols x 3 rows
-    fw = 244
-    for r in range(3):
-        row_bottom = y
-        for c in range(4):
-            idx = r * 4 + c
-            row_bottom = max(row_bottom,
-                             draw_feat(d, page, 12 + c * (fw + 8), y, fw,
-                                       FEATURES[idx], feat_imgs[idx]))
-        y = row_bottom + 3
-    y = section_head(d, y, "WHERE IT HAPPENED \u2014 PINS 1\u201315")
-    page.paste(map_img, (12, y))
-    y += 88 + 4
-    y = section_head(d, y, "AND ALSO \u2014 STORIES 16\u201335")
-    # briefs, two columns of ten
-    bf = sans(9)
-    colw = 492
-    col_h = 0
-    for ci in range(2):
-        by = y
-        for n, txt in BRIEFS[ci * 10:(ci + 1) * 10]:
-            line = "%d. %s" % (n, txt)
-            for ln in wrap_text(line, bf, colw):
-                d.text((12 + ci * (colw + 8), by), ln, font=bf,
-                       fill=(40, 38, 34))
-                by += 10
-            by += 1
-        col_h = max(col_h, by - y)
-    y += col_h + 3
-    # date check box
-    dc_lines = wrap_text(DATE_CHECK, sansb(10), 976)
-    dc_h = 6 + 13 * len(dc_lines) + 5
-    d.rectangle([12, y, 1012, y + dc_h], fill=RED)
-    for i, ln in enumerate(dc_lines):
-        d.text((24, y + 5 + i * 13), ln, font=sansb(10),
-               fill=(255, 255, 255))
-    y += dc_h + 4
-    t = "Scenes are editorial illustrations, not photographs."
-    f = serif(10)
-    d.text(((W - f.getlength(t)) / 2, y), t, font=f, fill=GREY)
-    y += 13
-    print("final y:", y, "of", H)
-    assert y <= H - 8, "layout overflow: %d" % y
-    return page
-
-
-def main():
-    page = build()
-    out = os.path.join(BASE, "entry.png")
-    page.save(out, optimize=True)
-    size = os.path.getsize(out)
-    print("entry.png:", size, "bytes")
-    if size > 1048576:
-        # quantize to a 256-colour palette and re-save
-        q = page.quantize(colors=256, method=Image.Quantize.MEDIANCUT)
-        q.save(out, optimize=True)
-        size = os.path.getsize(out)
-        print("quantized entry.png:", size, "bytes")
-    assert page.size == (1024, 1024)
-    assert size <= 1048576, "still over 1 MiB"
-
-
-if __name__ == "__main__":
-    main()
+txt(14,842,'ALSO ON SATURDAY',10,True,fill=RED)
+txt(799,842,'20 BRIEFS  /  NOS. 16–35',9,True,fill=MUTED)
+for j,(n,head,source) in enumerate(briefs):
+    x=14+(j//10)*504;y=856+(j%10)*11.4
+    text=f'{n:02d}  {head}'
+    status='REPORTED' if n==29 else None
+    available=492-(length(status,7.2,True)+15 if status else 0)
+    assert length(text,11,True)<=available,(n,length(text,11,True),available)
+    txt(x,y,text,11,True)
+    if status: badge(x,y,492,status)
+    records.append({'number':n,'headline':head,'source':source,**({'badge':status} if status else {})})
+line([(511,856),(511,970)],'#bfb9aa',.5)
+rect((8,974,1016,1000),RED)
+txt(14,976,'DATE CHECK — This page is Saturday 5 December 2026 only. Left out because they happened earlier:',9.3,True,fill='#fff5e3')
+txt(14,988,'Papua unrest · RBI rate rise · Sarov blast · Tesla FSD China · TSMC pledge · RAND Level-3 report · Fiji quake · Luke Campbell quits (all 4 Dec).',8.8,True,fill='#fff5e3')
+txt(1024/2-length('Scenes are editorial illustrations, not photographs.',9)/2,1003,'Scenes are editorial illustrations, not photographs.',9,fill=MUTED)
+result=page.resize((1024,1024),Image.Resampling.LANCZOS)
+result.save(ROOT/'entry.png',optimize=True)
+result.resize((300,300),Image.Resampling.LANCZOS).save(ROOT/'preview-300.png',optimize=True)
+assert result.mode=='RGB'
+assert (ROOT/'entry.png').stat().st_size<1048576
+assert [s[0] for s in stories]+[b[0] for b in briefs]==list(range(1,36))
+assert [p[0] for p in pins]==list(range(1,16))
+manifest={'day':'Saturday 5 December 2026','stories':[{'number':s[0],'region':s[1],'headline':s[2],'summary':s[3],'source':s[4],'badge':s[5]} for s in stories]+records,'pins':[{'number':n,'lat':lat,'lon':lon} for n,lat,lon in pins]}
+(ROOT/'render-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
+print('Rendered 35 stories, 15 geographic pins, 16 panels:',(ROOT/'entry.png').stat().st_size,'bytes')

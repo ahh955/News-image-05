@@ -1,9 +1,15 @@
-# NEWS.md — Saturday 5 December 2026
+# NEWS-v2.md — Saturday 5 December 2026 (v2 — REPLACES v1 "Meridian Ledger")
 
 Day: **SATURDAY, 5 DECEMBER 2026**. Rule: every item happened or was FIRST
 reported on 5 December 2026 (any time zone). Nothing dated before 13 Nov 2026.
 Count: **35 items, 0 fake**. Sources checked 5 Dec 2026 via browser.search
 (Reuters/AP/AFP/BBC preferred; single-source items hedged in the text).
+
+Changes vs v1: features rebalanced (US features 7 of 12 → 3 of 12); Gambia
+votes and Houthi missile promoted to features; Waltz and the giant arch
+demoted to briefs; the 5 shaky AI-briefing items (old 27, 30, 31, 32, 35)
+REPLACED with verified 5 Dec items (new 29, 30, 31 below); item 7 updated —
+BBC 5 Dec reports five killed at Reko Diq, which v1 missed.
 
 ## LEADS (3 large illustrated panels)
 
@@ -56,30 +62,20 @@ Count: **35 items, 0 fake**. Sources checked 5 Dec 2026 via browser.search
   on 5 December.
 - **Sources:** AP, 5 Dec 00:31 UTC; BBC, 5 Dec 02:02. **Badge:** CONFIRMED
 
-### 7. HOSTAGES SEIZED AT REKO DIQ COPPER-GOLD CAMP
+### 7. FIVE KILLED AND HOSTAGES SEIZED AT REKO DIQ COPPER-GOLD CAMP
 - **Region:** Pakistan / Balochistan. **Pin:** 28.9, 62.2
-- Militants stormed the Barrick copper-gold camp at Reko Diq, Balochistan,
-  and took several hostages, including foreign nationals; the Baloch
+- Militants stormed the Barrick copper-gold camp at Reko Diq, Balochistan;
+  five people were killed and several hostages taken, including foreign
+  nationals (Australians and South Africans reported among them); the Baloch
   Liberation Front (BLF) claimed the attack. A military official said 3–4
-  hostages were held, with no civilian or foreign casualties reported; a
-  rescue operation was ongoing.
-- **Sources:** Reuters / CNN, Sat 5 Dec. **Badge:** DEVELOPING
+  hostages were held; a rescue operation was ongoing.
+- **Sources:** BBC, 5 Dec; Reuters, Sat 5 Dec. **Badge:** DEVELOPING
 - Hedge: hostage numbers differ between reports — write "several hostages",
   attribute the 3–4 figure to the military official, and attribute the claim
-  to the BLF. Do NOT state a firm hostage count.
+  to the BLF. Do NOT state a firm hostage count. The five killed is BBC's
+  figure — print "five killed" plainly.
 
-### 8. WALTZ NAMED PRESS SECRETARY
-- **Region:** United States / Washington DC. **Pin:** 38.85, -77.05
-- President Trump named UN Ambassador Mike Waltz as his press secretary.
-- **Source:** WAMC, 5 Dec 00:33 EST. **Badge:** CONFIRMED
-
-### 9. SECOND JUDGE BLOCKS TRUMP'S GIANT ARCH
-- **Region:** United States / Washington DC. **Pin:** 38.95, -76.95
-- A second US judge blocked President Trump's plan to build a giant arch
-  in Washington.
-- **Source:** BBC, 5 Dec 01:32. **Badge:** CONFIRMED
-
-### 10. THREE CONVICTED OF ABBY CHOI MURDER
+### 8. THREE CONVICTED OF ABBY CHOI MURDER
 - **Region:** Hong Kong. **Pin:** 22.3, 114.2
 - Three people were convicted of the murder of Hong Kong influencer
   Abby Choi, one of the city's most notorious murder cases.
@@ -87,14 +83,14 @@ Count: **35 items, 0 fake**. Sources checked 5 Dec 2026 via browser.search
 - Do NOT name the convicted in the image (names were in the report but keep
   the card to the fact: three convicted).
 
-### 11. CUBA CONDEMNS LEAFLET-DROP PLANE
+### 9. CUBA CONDEMNS LEAFLET-DROP PLANE
 - **Region:** Cuba / Havana. **Pin:** 23.1, -82.4
 - Cuba condemned a plane that dropped leaflets over the island as a
   "violation" of its airspace.
 - **Source:** BBC, 5 Dec 04:54. **Badge:** REPORTED
 - Quote "violation" as Cuba's word, not as an established fact.
 
-### 12. UK AND FRANCE: RUSSIA'S CALL CLAIMS "A NEW LOW"
+### 10. UK AND FRANCE: RUSSIA'S CALL CLAIMS "A NEW LOW"
 - **Region:** Europe / London. **Pin:** 51.5, -0.1
 - Britain and France said Russia's claims about a Burnham–Macron call
   transcript were "a new low", in a furious joint denial.
@@ -102,25 +98,47 @@ Count: **35 items, 0 fake**. Sources checked 5 Dec 2026 via browser.search
 - Quote "a new low" as the UK/France description; do not present the
   transcript's contents as verified.
 
-### 13. KING CHARLES AND TECH LEADERS SET OUT AI-RISK PRINCIPLES
+### 11. KING CHARLES AND TECH LEADERS SET OUT AI-RISK PRINCIPLES
 - **Region:** United Kingdom / London. **Pin:** 51.45, -0.15
 - King Charles III and tech leaders unveiled principles for responsible AI,
   the "Machina Carta", focused on safety and accountability.
 - **Source:** BBC Papers, 5 Dec 02:22. **Badge:** REPORTED
 
-### 14. SOUTH AFRICA VOTES — ANC BACK, SOME UNHAPPY
+### 12. SOUTH AFRICA VOTES — ANC BACK, SOME UNHAPPY
 - **Region:** South Africa. **Pin:** -26.2, 28.0
 - South Africans voted in local elections; the ANC is back in the mix, and
   some voters are not happy about it.
 - **Source:** BBC, 5 Dec. **Badge:** REPORTED
 - No results numbers were reported yet — do NOT invent a result.
 
-### 15. DELHI AIR "SO TOXIC WE LIMIT OUR THREE-YEAR-OLD'S TIME OUTSIDE"
+### 13. DELHI AIR "SO TOXIC WE LIMIT OUR THREE-YEAR-OLD'S TIME OUTSIDE"
 - **Region:** India / Delhi. **Pin:** 28.6, 77.2
 - Delhi's air is now so toxic that one family limits their three-year-old's
   time outside, in a BBC report on the capital's pollution.
 - **Source:** BBC, 5 Dec 00:11. **Badge:** REPORTED
 - Quote is a resident's words, not a measurement — present it as such.
+
+### 14. GAMBIA VOTES — BARROW SEEKS A THIRD TERM (NEW, promoted to feature)
+- **Region:** The Gambia / Banjul. **Pin:** 13.5, -16.6
+- Gambians voted on Saturday in a presidential election; incumbent Adama
+  Barrow seeks a third five-year term against six challengers, including
+  former vice-president Ousainou Darboe. More than 1.1 million voters are
+  registered; polls ran 8am–5pm and results are expected Sunday night.
+  Gambia votes with marbles dropped into drums — the only country that does.
+- **Sources:** Reuters, 5 Dec (BANJUL, Dec 5); AP, 5 Dec. **Badge:** CONFIRMED
+- Hedge: do NOT print a winner — no result yet. A pre-vote survey put Barrow
+  at 37.9% vs Darboe 24.2%; if mentioned, attribute it to the survey.
+
+### 15. HOUTHI MISSILE AIMED AT RIYADH SHOT DOWN (NEW, promoted to feature)
+- **Region:** Saudi Arabia / Riyadh. **Pin:** 24.7, 46.7
+- Saudi-led coalition air defences intercepted and destroyed a Houthi
+  ballistic missile aimed at the Riyadh region early on Saturday — the third
+  consecutive night Riyadh was targeted. The coalition also said the Houthis
+  attacked a pier at Farasan port, causing limited damage and no injuries.
+- **Sources:** Reuters, 5 Dec (CAIRO, Dec 5); Saudi Press Agency, 5 Dec.
+  **Badge:** REPORTED
+- Hedge: the interception is the coalition's claim — attribute it to the
+  Saudi-led coalition, do not state it as independently verified.
 
 ## BRIEFS (20 numbered one-liners, ALSO ON list)
 
@@ -161,48 +179,50 @@ Count: **35 items, 0 fake**. Sources checked 5 Dec 2026 via browser.search
   "discovered". **Source:** Live Science report, published 5 Dec 00:45 EST.
   **Pin:** 46.2, 6.1
 
-### 27. Cloudflare brings forward its post-quantum deadline to 2027
-- Moved its target for transitioning all products to post-quantum
-  cryptography from 2029 to 2027; eight major US tech firms issued a joint
-  statement urging a faster transition (the joint statement itself was
-  Thursday). **Source:** AI Daily Briefing, 5 Dec.
-
-### 28. NASA shares video of the northern lights from space
+### 27. NASA shares video of the northern lights from space
 - **Source:** NDTV, 5 Dec (science roundup, 4:30am IST).
 
-### 29. Man jailed for life for a murder copying the Dexter TV show
+### 28. Man jailed for life for a murder copying the Dexter TV show
 - Benjamin Day was handed a life sentence, minimum 25 years and eight
   months, for murdering a 24-year-old woman in an attack copying Dexter.
 - **Source:** BBC, 5 Dec.
 
-### 30. Up launches Australia's first MCP banking connector for ChatGPT and Claude
-- Australian digital bank Up launched an opt-in, read-only connector letting
-  customers link bank accounts to AI assistants. **Source:** Australia Daily
-  AI & LLM Briefing, 5 Dec. **Pin:** -33.9, 151.2
+### 29. ANTHROPIC INVESTOR WARNS AI MUST STAY UNDER HUMAN CONTROL (NEW)
+- Billionaire Jaan Tallinn, an investor in Anthropic, warned the BBC that
+  artificial intelligence must be kept under human control or risk
+  extinction, and called for global regulation.
+- **Source:** BBC, 5 Dec 10:59. **Badge:** REPORTED
+- Hedge: the warning is Tallinn's view — attribute it to him.
 
-### 31. Google Cloud launches a 50%-cheaper deferred Gemini tier
-- Deferred service tier for background agent work, at a 50% discount.
-  **Source:** Australia Daily AI & LLM Briefing, 5 Dec.
+### 30. JUDD TRUMP BEATS O'SULLIVAN 6-4 TO REACH UK SEMI-FINALS (NEW)
+- Judd Trump beat Ronnie O'Sullivan 6-4 to reach the semi-finals of the UK
+  Snooker Championship at York.
+- **Source:** BBC, 5 Dec 00:05. Score verified: 6-4.
 
-### 32. White House AI Task Force sets first safety deadlines for six frontier AI firms
-- Firms must set up internal safety teams and appoint external auditors by
-  31 December (and a second deadline 31 January). **Source:** AI Daily
-  Briefing, 5 Dec.
+### 31. BATMAN'S DARK KNIGHT BIKE SELLS FOR £567,000 (NEW)
+- The Batpod bike from The Dark Knight sold for £567,000 at auction.
+- **Source:** BBC, 5 Dec 10:20.
 
-### 33. US women play Mexico in the CONCACAF W third-place match on Saturday; Jamaica face Canada in the final
+### 32. WALTZ NAMED PRESS SECRETARY (demoted from feature)
+- **Region:** United States / Washington DC.
+- President Trump named UN Ambassador Mike Waltz as his press secretary.
+- **Source:** WAMC, 5 Dec 00:33 EST. **Badge:** CONFIRMED
+
+### 33. SECOND JUDGE BLOCKS TRUMP'S GIANT ARCH (demoted from feature)
+- **Region:** United States / Washington DC.
+- A second US judge blocked President Trump's plan to build a giant arch
+  in Washington.
+- **Source:** BBC, 5 Dec 01:32. **Badge:** CONFIRMED
+
+### 34. US women play Mexico in the CONCACAF W third-place match on Saturday; Jamaica face Canada in the final
 - Follows the US 1–0 semi-final defeat to Jamaica on Tuesday; coach Emma
   Hayes defended the team on Friday. **Source:** Reuters, 5 Dec.
 - Note: this is a scheduled Saturday fixture, NOT a result — do not print a
   score.
 
-### 34. Study of 87 fossil skulls tests six models of human evolution
+### 35. Study of 87 fossil skulls tests six models of human evolution
 - Researchers measured 87 human fossil skulls spanning two million years and
   tested six evolution models. **Source:** Times of India, 5 Dec 01:00.
-
-### 35. Woodside Energy discloses US$50m lifecycle savings from AI maintenance tools
-- Amazon Bedrock AgentCore-backed tools on the Angel offshore platform,
-  Western Australia. **Source:** Australia Daily AI & LLM Briefing, 5 Dec.
-  **Pin:** -31.95, 115.86
 
 ## DATE CHECK — excluded (happened or first reported 4 Dec or earlier; must NOT appear as 5 Dec news)
 - Papua unrest toll at least 62 (4 Dec) · RBI repo rate +50bp to 6% (4 Dec) ·
@@ -216,12 +236,16 @@ Count: **35 items, 0 fake**. Sources checked 5 Dec 2026 via browser.search
   Thailand mall shooting (3 Dec) · González return to Venezuela (3 Dec) ·
   BepiColombo orbiter separation is 9–10 Dec, not 5 Dec.
 
+## REMOVED in v2 (do NOT use — replaced)
+- Old 27 Cloudflare post-quantum deadline 2027 · Old 30 Up MCP banking
+  connector · Old 31 Google Cloud 50%-cheaper Gemini tier · Old 32 White
+  House AI Task Force deadlines · Old 35 Woodside US$50m AI savings.
+  All five came from 5 Dec daily AI briefings whose underlying announcements
+  may be late 4 Dec — replaced by verified 5 Dec items (new 14, 15, 29, 30, 31).
+
 ## Honest limits of this list
-- Items 27, 30, 31, 32, 35 come from 5 December daily AI briefings
-  (kimkj.com, dev.to); the underlying announcements may be late 4 Dec.
-  They are reported here as "reported 5 Dec" items, not as timed events.
 - Item 20 was reported 4 Dec but the pilgrimage itself is Saturday 5 Dec.
 - Item 2's fire started late 4 Dec; the 26 deaths were reported 5 Dec.
-- No sports scores are included: Saturday's Premier League fixtures kick
-  off on the evening of 5 Dec and the sources found conflicted.
+- Item 30 is a completed result (6-4) verified by BBC; item 34 is a scheduled
+  fixture with no score printed.
 - No photos or likenesses of real people anywhere in the entry.
