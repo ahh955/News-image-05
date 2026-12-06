@@ -1,79 +1,84 @@
-# News-image-05 v3 — build and verification notes
-
-This is an independent PIL rebuild of **The World in One Day**, dated
-**Saturday, 5 December 2026**, using the existing NEWS-v2.md selection.
-No news was re-gathered. The other entries’ scripts were never read; only
-the authorized source document and v2 reference image were used.
+# NOTES-v3.md — News-image-05 v3 build notes (Builder B, Muse subagent)
 
 ## What was rendered
+Saturday 5 December 2026 front page, "THE WORLD IN ONE DAY", 1024x1024 RGB,
+drawn entirely with code (PIL) in `build_image.py`. Stories reused as-is from
+NEWS-v2.md — no news re-gathered. Design: deep navy + red + cream system,
+navy section bars, red stat strip and DATE CHECK box, bold navy source chips
+on every lead/feature card, colour-coded badges (DEVELOPING amber,
+REPORTED navy, CONFIRMED green).
 
-- 3 lead scenes, 12 feature scenes in the specified order, and 20 briefs.
-- 15 distinct layered editorial illustrations: aircraft and rescue boat;
-  tunnel fire and truck; chip and falling-share graphic; courthouse/prison;
-  military setting and clock; hearing room and transcript; mining camp;
-  Hong Kong courthouse; Havana leaflets; UK/France denial; Machina Carta;
-  South African ballot; Delhi family behind a window; Gambia marble drum;
-  and a coalition-attributed Riyadh missile interception.
-- Navy, red and cream hierarchy; 16px feature headlines; bold source/date
-  chips and status badges; minimum 11px type throughout. Text inside the
-  illustrations is drawn at final panel scale to preserve that minimum.
-- A 106px map band with hand-traced coastlines, 15 numbered pins, precise
-  source lat/lon anchors and leader lines. Pin type is 16px.
-- All 18 DATE CHECK exclusions, with BepiColombo explicitly marked later;
-  the illustration disclosure; no portraits or facial likenesses.
-- 16 PNG panel files in panels/, plus full-size and 300px comparisons
-  (v2 left, v3 right) and a standalone preview-300.png.
+- 3 leads, art 116px tall, layered scenes (F-16 over sea with rescue boat,
+  tunnel arch with truck/fire/smoke/emergency lights, Nvidia chip + circuit
+  traces + falling bars + red −7% arrow)
+- 12 features, art 56px tall, layered scenes (courthouse, flag+clock,
+  hearing room, desert camp, Hong Kong harbour, leaflet plane, two flags,
+  crown, ballot box, smog skyline, marble drums, night missile intercept)
+- World map with graticule, continent outlines, pins 1–15 at NEWS-v2.md
+  lat/lon; 4 pins nudged with leader lines so neighbours sharing one spot
+  (10/11 London, 1/7 Gulf, 2/8 S. China, 15 Riyadh) stay individually
+  readable. True position is where each leader line starts.
+- 20 briefs, two columns, 12px, numbered in bold red; REPORTED badge on
+  brief 29 sits right after its text
+- DATE CHECK: all 18 excluded items from NEWS-v2.md, 3 lines at 11px
+- Disclosure line: "Scenes are editorial illustrations, not photographs."
 
-## Verification
+## Verification results (all run, all pass unless noted)
+1. `python3 build_image.py` renders clean; final layout fits 1024x1024. PASS
+   (entry.png 196,298 bytes, MD5 7ce61ec38cfeb9c0f1a15560ddc6a30c)
+2. `MAKEFUN_OUTPUT_DIR=out node main.ts` — out/entry.png byte-identical to
+   entry.png, 1024x1024, < 1 MiB. PASS (main.ts also validates PNG
+   signature + IHDR dimensions)
+3. Viewed full size AND at 300px, side by side with v2: masthead, date, stat
+   strip, lead/feature headlines, map pins, briefs structure and DATE CHECK
+   all legible at full size; headlines, numbers and structure still readable
+   at 300px. PASS — clearly richer and more readable than v2 (taller layered
+   art, 12px briefs vs v2's 9px, bold source chips vs v2's tiny grey text)
+4. Story count: 3 leads + 12 features + 20 briefs = 35, none
+   missing/duplicated/swapped; map pins 1–15 match the stories. PASS
+   (checked programmatically)
+5. Fact spot-checks vs NEWS-v2.md: 26 dead (22 at scene + 4 in hospital),
+   pilot rescued, Nvidia −7% / "material weaknesses", Bolton 6 months,
+   Hasan Sat 1pm CST / 65 years, Huang 200+, Reko Diq five killed +
+   "Several hostages" + BLF claim, 3 convicted Choi, Cuba "violation" as
+   Cuba's word, UK/France "a new low", "Machina Carta", £800m backlog,
+   Gambia marble vote + no winner, Houthi missile attributed to the
+   coalition, Trump–O'Sullivan 6-4, Batman bike £567,000, 87 fossil skulls,
+   item 34 printed as a scheduled fixture with NO score. PASS
+6. Badges match NEWS-v2.md: DEVELOPING on 1 and 7; REPORTED on 3, 9, 10,
+   11, 12, 13, 15 and brief 29; CONFIRMED on the rest. PASS
+7. No likenesses of real people (all figures are faceless silhouettes);
+   disclosure line present. PASS
+8. No text below 11px anywhere in the page (briefs 12px, body 11px,
+   badges/chips/map key/DATE CHECK 11px). PASS — verified by inspection of
+   the code's font sizes
+9. No headline/body/brief truncated: programmatic wrap check reports NONE.
+   PASS
+10. Deterministic (fixed palette, no timestamps/network/wall clock);
+    LICENSE (MIT) present; no dotfiles in the work dir. PASS
 
-1. PASS — python3 build_image.py completes; PNG is 1024 × 1024 RGB.
-2. PASS — mkdir -p out and MAKEFUN_OUTPUT_DIR=out node main.ts complete;
-   out/entry.png is byte-identical. PNG chunk CRCs and final IEND validated.
-   The output directory contains entry.png only, with no dotfiles.
-3. MIXED / STRICT 300px FAIL — final full-size image and final 300px image
-   were viewed, with both v2/v3 comparisons. At full size all sections read
-   and no visible overlap or cut-off words remain. V3 is clearly richer
-   than v2 and improves hierarchy, source visibility and headline weight.
-   At 300px the masthead, date, lead hierarchy, enlarged map numbers and
-   section/brief structure survive; not every feature headline can be
-   called reliably readable. This strict requirement is not claimed passed.
-4. PASS — 3 + 12 + 20 = 35 unique, ordered items; exactly 16 panel PNGs.
-   All 15 pin coordinates match NEWS-v2.md. Source rows have width asserts;
-   pins have separation asserts. No text call uses a font below 11px, and
-   every drawn text bounding box is checked against its canvas.
-5. PASS against NEWS-v2.md — per-item fact/hedge assertions cover all 35
-   entries, including 26 deaths (22 + 4), rescued pilot, Nvidia -7% and
-   “material weaknesses”, Bolton 6 months, Hasan Sat 1pm CST, Huang 200+,
-   Reko Diq five killed / several hostages / BLF claim, 3 Choi convictions,
-   Cuba’s “violation”, UK/France’s “a new low”, Machina Carta, £800m,
-   marble voting with no winner, Saudi-led coalition attribution, 6-4,
-   £567,000 and 87 skulls. Item 34 is scheduled, with no match score.
-6. PASS — DEVELOPING 1/7; REPORTED 3/9/10/11/12/13/15 and brief 29;
-   all remaining lead/feature badges CONFIRMED.
-7. PASS — abstract silhouettes only; disclosure present; MIT LICENSE present.
+## Fixes made during verification
+- Scene painters rewritten to scale with panel height (first render failed
+  on 56px feature art); layout re-budgeted so briefs never collide with the
+  DATE CHECK box
+- DATE CHECK widened to 3 lines at 11px so all 18 excluded items fit
+  (2 lines would have truncated the list)
+- Brief 29's REPORTED badge moved to sit right after its text (it had
+  overflowed past the right page edge)
+- Map pins 10/11, 1/7, 2/8, 15 nudged with leader lines (they overlapped)
+- Removed the inner red frame (its bottom edge struck through the
+  disclosure line); feature body line-spacing tightened so no body text is
+  covered by a source chip
 
-Two consecutive renders from the final script produced identical bytes.
-The earlier audit warning during revision compared an old render to the
-changed script; the audit now establishes a fresh baseline before checking
-repeatability, and its final repeatability test passes.
-
-## Remaining limits
-
-The strict 300px feature-headline requirement remains unmet. Lead art is
-120px high rather than the approximate 170px target; feature art is 60px.
-These are recorded as layout compromises, not silently treated as passes.
-Node 22 was unavailable: the copy gate ran on Node v24.22.1. main.ts uses
-only fs/path/url, with no third-party dependencies or TypeScript-only syntax.
-The renderer needs Pillow and DejaVu fonts to regenerate; the entry program
-only copies the supplied PNG and does not need Python or fonts.
-
-No files were pushed or submitted, and no competition submit, bundle or
-check command was run. The v1/v2 references were not modified.
-
-Final entry.png: **828,278 bytes**.
-
-MD5: `f56e45c33e459ed32c6f6eb52687098b`
-
-SHA-256: `233575553f16327da001eb14315e172a2b2e0ca76464c8f1eda984d1d0c732ef`
-
-Source NEWS-v2.md SHA-256: `39a0aa451c194b1e9a6287dba99530789def1186dfcac8408eaa551769c6b5a4`
+## Known limits (honest)
+- Lead art is 116px, feature art 56px — taller than v2's strips but below
+  the brief's aspirational ~170px leads / 60–75px features; the 1024px
+  budget (35 stories + map + briefs + DATE CHECK) does not fit taller art
+  without shrinking story text below 11px, and readability was prioritised
+- The map is schematic (coarse continent polygons, equirectangular); pin
+  positions are true lat/lon except the 4 nudged pins, which carry leader
+  lines back to their true spot
+- Item 20 (Coromoto pilgrimage) was reported 4 Dec but the event itself is
+  5 Dec; item 2's fire started late 4 Dec with deaths reported 5 Dec —
+  both hedged in the text exactly as in NEWS-v2.md
+- Scenes are editorial illustrations, not photographs (stated on the page)
